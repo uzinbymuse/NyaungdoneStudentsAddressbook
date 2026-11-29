@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { COUNTRIES, MYANMAR_REGIONS } from "@/lib/mimu-locations";
-import { toWesternDigits } from "@/lib/myanmar-utils";
+import { COUNTRIES, MYANMAR_REGIONS, findCountryByTypedName } from "@/lib/mimu-locations";
+import { isValidPhoneNumber, toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import { DORMITORY_OTHER, fetchDormitoryNames } from "@/lib/dormitories";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Eye, EyeOff, Lock } from "lucide-react";
 
@@ -45,6 +45,10 @@ export default function RegisterPage() {
   });
 
   const isDomestic = form.countryCode === "MM";
+  // A known country typed into the "အခြား" box (e.g. မြန်မာ / Myanmar):
+  // warn now, and the submit + server both store it under its real code.
+  const otherCountryMatch =
+    form.countryCode === "OTHER" ? findCountryByTypedName(form.countryOther) : undefined;
   const townships = MYANMAR_REGIONS[form.region] || [];
 
   const [dormitoryOptions, setDormitoryOptions] = useState<string[]>([]);
@@ -93,6 +97,25 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    // Phone boxes hold numbers only: reject text before anything is sent
+    // (the server enforces the same rule).
+    if (!isValidPhoneNumber(form.phonePrimary)) {
+      setError("ဖုန်းနံပါတ် (အဓိက) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။ ဥပမာ - 09...");
+      return;
+    }
+    if (form.phoneSecondary.trim() && !isValidPhoneNumber(form.phoneSecondary)) {
+      setError("ဖုန်း (အရန်) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။");
+      return;
+    }
+
+    // A known country typed into the "အခြား" box is sent under its real
+    // code, so it can never be stored as a stray "other" record.
+    const otherMatch =
+      form.countryCode === "OTHER" ? findCountryByTypedName(form.countryOther) : undefined;
+    const resolvedCountryCode =
+      otherMatch && otherMatch.code !== "OTHER" ? otherMatch.code : form.countryCode;
+
     setLoading(true);
 
     const finalDorm = form.dormitory === DORMITORY_OTHER ? form.dormitoryOther : form.dormitory;
@@ -103,6 +126,8 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          countryCode: resolvedCountryCode,
+          countryOther: otherMatch && otherMatch.code !== "OTHER" ? "" : form.countryOther,
           dormitory: finalDorm || "",
         }),
       });
@@ -203,15 +228,22 @@ export default function RegisterPage() {
                 ))}
               </select>
               {form.countryCode === "OTHER" && (
-                <input
-                  type="text"
-                  required
-                  value={form.countryOther}
-                  onChange={(e) => setForm({ ...form, countryOther: e.target.value })}
-                  placeholder="နိုင်ငံအမည် ရေးပါ"
-                  className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base"
-                />
-              )}
+                <>
+                  <input
+                    type="text"
+                    required
+                    value={form.countryOther}
+                    onChange={(e) => setForm({ ...form, countryOther: e.target.value })}
+                    placeholder="နိုင်ငံအမည် ရေးပါ"
+                    className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base"
+                  />
+                  {otherCountryMatch && otherCountryMatch.code !== "OTHER" && (
+                    <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+                      {otherCountryMatch.nameMm} က စာရင်းထဲမှာ ရှိပြီးသားပါ — စာရင်းသွင်းတဲ့အခါ{" "}
+                      {otherCountryMatch.nameMm} အဖြစ် မှတ်သားပါမယ်။ အပေါ်က စာရင်းကနေ ရွေးလိုက်ပါ။
+                    </p>
+                  )}
+                </>              )}
             </div>
 
             {isDomestic ? (
@@ -328,15 +360,15 @@ export default function RegisterPage() {
               <input
                 type="text"
                 required
+                inputMode="tel"
                 value={form.phonePrimary}
-                onChange={(e) => setForm({ ...form, phonePrimary: e.target.value })}
+                onChange={(e) => setForm({ ...form, phonePrimary: toPhoneDigits(e.target.value) })}
                 placeholder="09... (သို့) +66..."
                 className="latin-nums mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base"
               />
             </div>
 
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
-              <label className="block text-base font-semibold text-stone-800">
+            <div className="rounded-2xl border border-stone-200 bg-white p-4">              <label className="block text-base font-semibold text-stone-800">
                 နောင် Login ဝင်ရန် စကားဝှက် (သို့မဟုတ်) ဂဏန်း ၆ လုံး PIN <span className="text-red-600">*</span>
               </label>
               <p className="mt-1 text-xs text-stone-600">
@@ -523,9 +555,10 @@ export default function RegisterPage() {
                     </label>
                     <input
                       type="text"
+                      inputMode="tel"
                       value={form.phoneSecondary}
                       onChange={(e) =>
-                        setForm({ ...form, phoneSecondary: toWesternDigits(e.target.value) })
+                        setForm({ ...form, phoneSecondary: toPhoneDigits(e.target.value) })
                       }
                       placeholder="ရွေးချယ်"
                       className="latin-nums mt-1.5 w-full rounded-xl border border-stone-300 px-4 py-3 text-base"

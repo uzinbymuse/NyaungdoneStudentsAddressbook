@@ -5,12 +5,13 @@ import { requireAdmin } from "@/lib/auth";
 import { encryptField, hashToken, hmacLookup, decryptField } from "@/lib/crypto";
 import {
   buildSearchNameKey,
+  isValidPhoneNumber,
   normalizeMyanmarText,
   normalizePhoneForHash,
   toWesternDigits,
 } from "@/lib/myanmar-utils";
 import { generateNextAlumniCode } from "@/lib/alumni-code";
-import { COUNTRIES } from "@/lib/mimu-locations";
+import { COUNTRIES, findCountryByTypedName } from "@/lib/mimu-locations";
 import { logAudit } from "@/lib/audit";
 
 export async function POST(req: NextRequest) {
@@ -307,16 +308,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Phone boxes hold numbers only: reject text (same rule as register).
+    if (!isValidPhoneNumber(phonePrimary)) {
+      return NextResponse.json(
+        { error: "ဖုန်းနံပါတ် (အဓိက) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+        { status: 400 }
+      );
+    }
+    const phoneSecondaryRaw = toWesternDigits(str(f.phoneSecondary)).trim();
+    if (phoneSecondaryRaw && !isValidPhoneNumber(phoneSecondaryRaw)) {
+      return NextResponse.json(
+        { error: "ဖုန်း (ဒုတိယ) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+        { status: 400 }
+      );
+    }
+
     const batchYearDisplay = norm(f.batchYearDisplay);
     const batchDigits = toWesternDigits(batchYearDisplay).match(/\d{4}/);
     const batchYearMm = batchDigits ? parseInt(batchDigits[0], 10) : null;
 
-    const countryCode = str(f.countryCode || "MM").trim();
+    let countryCode = str(f.countryCode || "MM").trim();
     const countryObj = COUNTRIES.find((c) => c.code === countryCode);
-    const countryName =
+    let countryName =
       countryCode === "OTHER"
         ? norm(f.countryOther || f.countryName || "အခြား")
         : countryObj?.nameMm || norm(f.countryName) || "မြန်မာ";
+    // A known country typed into the "အခြား" box is stored under its real
+    // code, never as a stray "other" record (ND-0007 case).
+    if (countryCode === "OTHER") {
+      const matched = findCountryByTypedName(str(f.countryOther || f.countryName || ""));
+      if (matched && matched.code !== "OTHER") {
+        countryCode = matched.code;
+        countryName = matched.nameMm;
+      }
+    }
 
     const newPhoneHash = hmacLookup(normalizePhoneForHash(phonePrimary));
     const emailRaw = toWesternDigits(str(f.email)).trim().toLowerCase();

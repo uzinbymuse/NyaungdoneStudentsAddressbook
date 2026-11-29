@@ -1,5 +1,7 @@
 // MIMU-aligned Myanmar Regions/States & Major Townships + International Country List
 
+import { normalizeMyanmarText } from "./myanmar-utils";
+
 export interface CountryOption {
   code: string;
   nameMm: string;
@@ -101,3 +103,21 @@ export const MYANMAR_REGIONS: Record<string, string[]> = {
 // dormitory names here — the admin adds them via the admin panel
 // (/admin → "ကျောင်းဆောင်" tab) after deploy. The register form and the
 // directory filter work with an empty list ("အခြား" free text only).
+
+/**
+ * Match a freely typed country name against the known list — same rules as
+ * the Excel import: country code, Myanmar name, or English name. Used so a
+ * known country typed into the "အခြား" (OTHER) box is stored under its real
+ * code instead of as a stray "other" record (e.g. ND-0007 typed Myanmar in
+ * the OTHER box and the directory's Myanmar filter could not find them).
+ */
+export function findCountryByTypedName(raw: string): CountryOption | undefined {
+  const text = normalizeMyanmarText(raw).trim();
+  if (!text) return undefined;
+  return COUNTRIES.find(
+    (c) =>
+      c.code === text.toUpperCase() ||
+      normalizeMyanmarText(c.nameMm) === text ||
+      c.nameEn.toLowerCase() === text.toLowerCase()
+  );
+}

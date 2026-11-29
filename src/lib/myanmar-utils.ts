@@ -165,3 +165,28 @@ export function dedupeAddressParts(
   }
   return out;
 }
+
+/**
+ * Keep only a leading "+" and digits (after Myanmar-digit conversion).
+ * Phone / Viber / Telegram inputs use this so letters can never be typed
+ * into a phone box in the first place.
+ */
+export function toPhoneDigits(input: string): string {
+  const western = toWesternDigits(input);
+  const hasPlus = western.trimStart().startsWith("+");
+  const digits = western.replace(/\D/g, "");
+  return (hasPlus ? "+" : "") + digits;
+}
+
+/**
+ * A phone number is valid when it holds only digits (plus an optional
+ * leading "+", spaces or hyphens) and at least 6 digits. Anything with
+ * letters — e.g. text typed into a phone box — is rejected, so it can
+ * never be stored as a login phone number (the hash function alone would
+ * silently strip the letters and could even store an empty number).
+ */
+export function isValidPhoneNumber(raw: string): boolean {
+  const value = toWesternDigits(raw).trim();
+  if (!/^\+?[\d\s-]+$/.test(value)) return false;
+  return value.replace(/\D/g, "").length >= 6;
+}

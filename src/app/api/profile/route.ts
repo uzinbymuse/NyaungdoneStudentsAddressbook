@@ -3,11 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { requireAuthenticated } from "@/lib/auth";
 import { decryptField, encryptField, hmacLookup } from "@/lib/crypto";
 import {
+  isValidPhoneNumber,
   normalizeMyanmarText,
   normalizePhoneForHash,
   toWesternDigits,
 } from "@/lib/myanmar-utils";
-import { COUNTRIES } from "@/lib/mimu-locations";
+import { COUNTRIES, findCountryByTypedName } from "@/lib/mimu-locations";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 
@@ -140,19 +141,52 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const countryCode = str(f.countryCode || existing.countryCode || "MM").trim();
-    const countryObj = COUNTRIES.find((c) => c.code === countryCode);
-    const countryName =
+    // Phone boxes hold numbers only: reject text (same rule as register).
+    if (!isValidPhoneNumber(phonePrimary)) {
+      return NextResponse.json(
+        { error: "ဖုန်းနံပါတ် (အဓိက) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+        { status: 400 }
+      );
+    }
+    const phoneSecondaryRaw = toWesternDigits(str(f.phoneSecondary)).trim();
+    if (phoneSecondaryRaw && !isValidPhoneNumber(phoneSecondaryRaw)) {
+      return NextResponse.json(
+        { error: "ဖုန်း (အရန်) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+        { status: 400 }
+      );
+    }
+
+    // A known country typed into the "အခြား" box is stored under its real
+    // code, never as a stray "other" record (ND-0007 case).
+    let countryCode = str(f.countryCode || existing.countryCode || "MM").trim();
+    let countryName =
       countryCode === "OTHER"
         ? norm(f.countryOther || f.countryName || "အခြား")
-        : countryObj?.nameMm || norm(f.countryName) || existing.countryName;
+        : COUNTRIES.find((c) => c.code === countryCode)?.nameMm ||
+          norm(f.countryName) ||
+          existing.countryName;
+    if (countryCode === "OTHER") {
+      const matched = findCountryByTypedName(str(f.countryOther || f.countryName || ""));
+      if (matched && matched.code !== "OTHER") {
+        countryCode = matched.code;
+        countryName = matched.nameMm;
+      }
+    }
     const isDomestic = countryCode === "MM";
     const region = normOrNull(f.region);
     const township = isDomestic ? normOrNull(f.township) : null;
-    const city = isDomestic ? township || "" : norm(f.city);
-    if (isDomestic && (!region || !township)) {
+    // A member resolved to MM from the OTHER box has no township — their
+    // typed city is kept as the city instead of being dropped.
+    const city = township || norm(f.city);
+    if (isDomestic && township && !region) {
       return NextResponse.json(
-        { error: "တိုင်းဒေသကြီး/ပြည်နယ်နှင့် မြို့နယ်ကို ရွေးပါ။" },
+        { error: "တိုင်းဒေသကြီး/ပြည်နယ်ကို ရွေးပါ။" },
+        { status: 400 }
+      );
+    }
+    if (isDomestic && !township && !city) {
+      return NextResponse.json(
+        { error: "မြို့နယ်/မြို့ကို ဖြည့်ပါ။" },
         { status: 400 }
       );
     }

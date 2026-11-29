@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Clock, Edit3, KeyRound } from "lucide-react";
-import { dedupeAddressParts, toWesternDigits } from "@/lib/myanmar-utils";
+import { dedupeAddressParts, toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import { COUNTRIES, MYANMAR_REGIONS } from "@/lib/mimu-locations";
 
 interface ProfileData {
@@ -482,7 +482,7 @@ export default function ProfilePage() {
               type="text"
               required
               value={editPhone}
-              onChange={(e) => setEditPhone(toWesternDigits(e.target.value))}
+              onChange={(e) => setEditPhone(toPhoneDigits(e.target.value))}
               className="latin-nums mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
             />
           </label>
@@ -491,7 +491,7 @@ export default function ProfilePage() {
             <input
               type="text"
               value={editPhoneSecondary}
-              onChange={(e) => setEditPhoneSecondary(toWesternDigits(e.target.value))}
+              onChange={(e) => setEditPhoneSecondary(toPhoneDigits(e.target.value))}
               className="latin-nums mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
             />
           </label>

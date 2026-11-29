@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { COUNTRIES } from "@/lib/mimu-locations";
 import { DORMITORY_OTHER } from "@/lib/dormitories";
-import { toWesternDigits } from "@/lib/myanmar-utils";
+import { toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import ExcelImport from "@/components/ExcelImport";
 import AdminBackup from "@/components/AdminBackup";
 
@@ -1473,7 +1473,7 @@ export default function AdminDashboardPage() {
                   <label className={lbl}>ဖုန်း (အဓိက) *</label>
                   <input
                     value={editForm.phonePrimary}
-                    onChange={(e) => setEdit({ phonePrimary: e.target.value })}
+                    onChange={(e) => setEdit({ phonePrimary: toPhoneDigits(e.target.value) })}
                     className={`${inp} latin-nums`}
                   />
                 </div>
@@ -1481,7 +1481,7 @@ export default function AdminDashboardPage() {
                   <label className={lbl}>ဖုန်း (ဒုတိယ)</label>
                   <input
                     value={editForm.phoneSecondary}
-                    onChange={(e) => setEdit({ phoneSecondary: toWesternDigits(e.target.value) })}
+                    onChange={(e) => setEdit({ phoneSecondary: toPhoneDigits(e.target.value) })}
                     className={`${inp} latin-nums`}
                   />
                 </div>

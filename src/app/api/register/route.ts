@@ -4,11 +4,12 @@ import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { encryptField, hmacLookup } from "@/lib/crypto";
 import {
   buildSearchNameKey,
+  isValidPhoneNumber,
   normalizeMyanmarText,
   normalizePhoneForHash,
   toWesternDigits,
 } from "@/lib/myanmar-utils";
-import { COUNTRIES } from "@/lib/mimu-locations";
+import { COUNTRIES, findCountryByTypedName } from "@/lib/mimu-locations";
 import { generateNextAlumniCode } from "@/lib/alumni-code";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
@@ -43,12 +44,35 @@ export async function POST(req: NextRequest) {
     const phonePrimary = toWesternDigits(String(body.phonePrimary || "")).trim();
     const city = normalizeMyanmarText(String(body.city || ""));
     const password = String(body.password || "");
-    const isDomestic = String(body.countryCode || "MM").trim() === "MM";
+
+    // Resolve the country FIRST: a known country typed into the "အခြား"
+    // box (e.g. မြန်မာ / Myanmar) is stored under its real code, never as
+    // a stray "other" record — otherwise the directory's Myanmar filter
+    // cannot find that member (ND-0007). Everything below (domestic vs
+    // foreign shape) follows the resolved code.
+    let countryCode = String(body.countryCode || "MM").trim();
+    let countryName: string;
+    if (countryCode === "OTHER") {
+      const typed = normalizeMyanmarText(String(body.countryOther || "အခြား"));
+      const matched = findCountryByTypedName(typed);
+      if (matched && matched.code !== "OTHER") {
+        countryCode = matched.code;
+        countryName = matched.nameMm;
+      } else {
+        countryName = typed;
+      }
+    } else {
+      const countryObj = COUNTRIES.find((c) => c.code === countryCode);
+      countryName = countryObj?.nameMm || "မြန်မာ";
+    }
+    const isDomestic = countryCode === "MM";
     // Domestic users pick a township (မြို့နယ်) and no longer enter a
     // separate city (မြို့) — the township is stored as the city.
     // Foreign users have no township: the form's domestic township
     // dropdown is hidden for them, so any township value in the request
-    // is a stale default (e.g. ကမာရွတ်) and must not be stored.
+    // is a stale default (e.g. ကမာရွတ်) and must not be stored. A member
+    // resolved to MM from the OTHER box has no township either — their
+    // typed city is kept as the city instead.
     const township =
       isDomestic && body.township ? normalizeMyanmarText(String(body.township)) : null;
 
@@ -58,7 +82,7 @@ export async function POST(req: NextRequest) {
       !dormitory ||
       !currentMonastery ||
       !phonePrimary ||
-      !((isDomestic && township) || (!isDomestic && city)) ||
+      !((isDomestic && (township || city)) || (!isDomestic && city)) ||
       password.length < 6
     ) {
       return NextResponse.json(
@@ -67,19 +91,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const countryCode = String(body.countryCode || "MM").trim();
-    const countryObj = COUNTRIES.find((c) => c.code === countryCode);
-    const countryName =
-      countryCode === "OTHER"
-        ? normalizeMyanmarText(String(body.countryOther || "အခြား"))
-        : countryObj?.nameMm || "မြန်မာ";
+    // Phone boxes hold numbers only: reject text here (the form filters
+    // it live too). Without this, the hash function would silently strip
+    // the letters and could even store an empty number.
+    if (!isValidPhoneNumber(phonePrimary)) {
+      return NextResponse.json(
+        { error: "ဖုန်းနံပါတ် (အဓိက) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။ ဥပမာ - 09..." },
+        { status: 400 }
+      );
+    }
+    const phoneSecondaryRaw = toWesternDigits(String(body.phoneSecondary || "")).trim();
+    if (phoneSecondaryRaw && !isValidPhoneNumber(phoneSecondaryRaw)) {
+      return NextResponse.json(
+        { error: "ဖုန်း (အရန်) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+        { status: 400 }
+      );
+    }
 
     const region = body.region ? normalizeMyanmarText(String(body.region)) : null;
     const wardOrVillage = body.wardOrVillage
       ? normalizeMyanmarText(String(body.wardOrVillage))
       : null;
 
-    if (isDomestic && !region) {
+    if (isDomestic && township && !region) {
       return NextResponse.json(
         { error: "ပြည်တွင်းနေထိုင်သူအတွက် တိုင်းဒေသကြီး / ပြည်နယ်ကို ရွေးချယ်ပါ။" },
         { status: 400 }
@@ -162,7 +196,7 @@ export async function POST(req: NextRequest) {
               isDomestic,
               region,
               township,
-              city: isDomestic ? township || "" : city,
+              city: isDomestic ? township || city : city,
               wardOrVillage,
               phonePrimaryEnc: encryptField(phonePrimary)!,
               phoneLookupHash,
@@ -206,7 +240,6 @@ export async function POST(req: NextRequest) {
               },
             },
           });
-
           return { user, profile };
         });
         break;
