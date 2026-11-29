@@ -84,6 +84,7 @@ export function Navbar() {
     pathname === href ? " bg-amber-50 font-bold text-amber-900" : "";
 
   return (
+    <>
     <header className="no-print sticky top-0 z-40 border-b border-amber-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 text-amber-900">
@@ -184,92 +185,98 @@ export function Navbar() {
           {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
+    </header>
 
-      {/* Mobile drawer (right slide-in) + backdrop. */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <button
-            type="button"
-            aria-label="မီနူးပိတ်မည်"
-            onClick={() => setMenuOpen(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="absolute inset-y-0 right-0 flex w-4/5 max-w-xs flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <img src="/logo.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
-                <span className="truncate text-sm font-bold text-stone-900">
-                  ပါဠိတက္ကသိုလ် ညောင်တုန်းကျောင်းတိုက်
-                </span>
-              </div>
+    {/* Mobile drawer (right slide-in) + backdrop.
+        MUST live outside <header>: the header's backdrop-blur makes it a
+        containing block for fixed descendants, so a drawer rendered
+        inside it is squeezed into the header's own box and the links are
+        cut off (seen on the phone 2026-11-29 — only the header row
+        showed). As a sibling of the header, fixed = viewport. */}
+    {menuOpen && (
+      <div className="fixed inset-0 z-50 md:hidden">
+        <button
+          type="button"
+          aria-label="မီနူးပိတ်မည်"
+          onClick={() => setMenuOpen(false)}
+          className="absolute inset-0 bg-black/50"
+        />
+        <div className="absolute inset-y-0 right-0 flex w-4/5 max-w-xs flex-col bg-white shadow-xl">
+          <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <img src="/logo.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+              <span className="truncate text-sm font-bold text-stone-900">
+                ပါဠိတက္ကသိုလ် ညောင်တုန်းကျောင်းတိုက်
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label="မီနူးပိတ်မည်"
+              onClick={() => setMenuOpen(false)}
+              className="shrink-0 rounded-lg p-2 text-stone-700 hover:bg-stone-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+            <Link href="/" className={drawerLink + drawerLinkActive("/")}>
+              <Home className="h-5 w-5 text-amber-800" />
+              <span>မူလစာမျက်နှာ</span>
+            </Link>
+            {canSeeDirectory && (
+              <Link href="/directory" className={drawerLink + drawerLinkActive("/directory")}>
+                <Users className="h-5 w-5 text-amber-800" />
+                <span>ဗဟန်း-ညောင်တုန်းနွယ်ဖွား</span>
+              </Link>
+            )}
+            <Link href="/privacy" className={drawerLink + drawerLinkActive("/privacy")}>
+              <FileText className="h-5 w-5 text-amber-800" />
+              <span>မူဝါဒ</span>
+            </Link>
+            {!loading && !user && (
+              <>
+                <Link href="/register" className={drawerLink + drawerLinkActive("/register")}>
+                  <User className="h-5 w-5 text-amber-800" />
+                  <span>စာရင်းသွင်းရန်</span>
+                </Link>
+                <Link href="/login" className={drawerLink + drawerLinkActive("/login")}>
+                  <LogIn className="h-5 w-5 text-amber-800" />
+                  <span>Login ဝင်ရန်</span>
+                </Link>
+              </>
+            )}
+            {!loading && user && (
+              <>
+                <Link href="/profile" className={drawerLink + drawerLinkActive("/profile")}>
+                  <User className="h-5 w-5 text-amber-800" />
+                  <span>ကျွန်ုပ်၏ Profile</span>
+                </Link>
+                {user.role === "ADMIN" && (
+                  <Link href="/admin" className={drawerLink + drawerLinkActive("/admin")}>
+                    <ShieldCheck className="h-5 w-5 text-amber-800" />
+                    <span>Admin Panel</span>
+                  </Link>
+                )}
+              </>
+            )}
+          </nav>
+
+          {!loading && user && (
+            <div className="border-t border-stone-200 p-3">
               <button
                 type="button"
-                aria-label="မီနူးပိတ်မည်"
-                onClick={() => setMenuOpen(false)}
-                className="shrink-0 rounded-lg p-2 text-stone-700 hover:bg-stone-100"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-stone-800 hover:bg-stone-100"
               >
-                <X className="h-5 w-5" />
+                <LogOut className="h-5 w-5 text-amber-800" />
+                <span>ထွက်ရန်</span>
               </button>
             </div>
-
-            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              <Link href="/" className={drawerLink + drawerLinkActive("/")}>
-                <Home className="h-5 w-5 text-amber-800" />
-                <span>မူလစာမျက်နှာ</span>
-              </Link>
-              {canSeeDirectory && (
-                <Link href="/directory" className={drawerLink + drawerLinkActive("/directory")}>
-                  <Users className="h-5 w-5 text-amber-800" />
-                  <span>ဗဟန်း-ညောင်တုန်းနွယ်ဖွား</span>
-                </Link>
-              )}
-              <Link href="/privacy" className={drawerLink + drawerLinkActive("/privacy")}>
-                <FileText className="h-5 w-5 text-amber-800" />
-                <span>မူဝါဒ</span>
-              </Link>
-              {!loading && !user && (
-                <>
-                  <Link href="/register" className={drawerLink + drawerLinkActive("/register")}>
-                    <User className="h-5 w-5 text-amber-800" />
-                    <span>စာရင်းသွင်းရန်</span>
-                  </Link>
-                  <Link href="/login" className={drawerLink + drawerLinkActive("/login")}>
-                    <LogIn className="h-5 w-5 text-amber-800" />
-                    <span>Login ဝင်ရန်</span>
-                  </Link>
-                </>
-              )}
-              {!loading && user && (
-                <>
-                  <Link href="/profile" className={drawerLink + drawerLinkActive("/profile")}>
-                    <User className="h-5 w-5 text-amber-800" />
-                    <span>ကျွန်ုပ်၏ Profile</span>
-                  </Link>
-                  {user.role === "ADMIN" && (
-                    <Link href="/admin" className={drawerLink + drawerLinkActive("/admin")}>
-                      <ShieldCheck className="h-5 w-5 text-amber-800" />
-                      <span>Admin Panel</span>
-                    </Link>
-                  )}
-                </>
-              )}
-            </nav>
-
-            {!loading && user && (
-              <div className="border-t border-stone-200 p-3">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-stone-800 hover:bg-stone-100"
-                >
-                  <LogOut className="h-5 w-5 text-amber-800" />
-                  <span>ထွက်ရန်</span>
-                </button>
-              </div>
-            )}
-          </div>
+          )}
         </div>
-      )}
-    </header>
+      </div>
+    )}
+    </>
   );
 }
