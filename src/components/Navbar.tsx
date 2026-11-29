@@ -97,9 +97,7 @@ export function Navbar() {
             <div className="truncate text-sm font-bold leading-normal text-stone-900 sm:text-base sm:leading-[1.7]">
               ပါဠိတက္ကသိုလ် ညောင်တုန်းကျောင်းတိုက်
             </div>
-            {/* Subtitle hidden on phones: the header must stay one short
-                row so the content below is visible. */}
-            <div className="mt-2 hidden text-xs leading-relaxed text-amber-800 sm:block">
+            <div className="mt-0.5 text-xs leading-relaxed text-amber-800 sm:mt-2">
               ဗဟန်း-ညောင်တုန်းနွယ်ဖွား လိပ်စာမှတ်တမ်း
             </div>
           </div>
