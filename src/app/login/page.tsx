@@ -62,7 +62,7 @@ export default function LoginPage() {
 
         <h1 className="mt-2 text-2xl font-bold text-stone-900">အကောင့်သို့ ဝင်ရောက်ရန်</h1>
         <p className="mt-1 text-sm text-stone-600">
-          စာရင်းသွင်းစဉ်က အသုံးပြုခဲ့သော ဖုန်းနံပါတ် (သို့မဟုတ် အီးမေးလ်) နှင့် စကားဝှက်ကို ထည့်ပါ။
+          စာရင်းသွင်းစဉ်က အသုံးပြုခဲ့သော ဖုန်းနံပါတ်နှင့် စကားဝှက်ကို ထည့်ပါ။
         </p>
 
         {error && (
@@ -74,7 +74,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div>
             <label className="block text-base font-semibold text-stone-800">
-              ဖုန်းနံပါတ် (သို့မဟုတ်) အီးမေးလ်
+              ဖုန်းနံပါတ်
             </label>
             <input
               type="text"

@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     if (!identifier || !password) {
       return NextResponse.json(
-        { error: "ဖုန်းနံပါတ် (သို့မဟုတ်) အီးမေးလ်နှင့် စကားဝှက် ထည့်သွင်းပါ။" },
+        { error: "ဖုန်းနံပါတ်နှင့် စကားဝှက် ထည့်သွင်းပါ။" },
         { status: 400 }
       );
     }
