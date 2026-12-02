@@ -8,7 +8,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus } from "lucide-react";
+import { ChevronDown, ChevronUp, UserPlus } from "lucide-react";
 import { COUNTRIES, MYANMAR_REGIONS, findCountryByTypedName } from "@/lib/mimu-locations";
 import { isValidPhoneNumber, toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import { DORMITORY_OTHER, fetchDormitoryNames } from "@/lib/dormitories";
@@ -49,6 +49,7 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState<AddResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
 
   useEffect(() => {
     fetchDormitoryNames().then((names) => {
@@ -232,16 +233,6 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
             </select>
           </div>
           <div>
-            <label className={labelCls}>အမြင့်ဆုံး သင်ယူ/အောင်ခဲ့သည့် အတန်း</label>
-            <input
-              type="text"
-              value={form.degreeName}
-              onChange={(e) => setForm({ ...form, degreeName: e.target.value })}
-              placeholder="ဥပမာ - ကျမ်းပြီး၊ ကျမ်းစွဲ၊ အကြီးတန်း"
-              className={inputCls}
-            />
-          </div>
-          <div>
             <label className={labelCls}>ကျောင်းသို့ရောက်သည့် ခုနှစ် {req}</label>
             <input
               type="text"
@@ -380,24 +371,6 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
             </>
           )}
           <div>
-            <label className={labelCls}>ရွာ/ရပ်ကွက်</label>
-            <input
-              type="text"
-              value={form.wardOrVillage}
-              onChange={(e) => setForm({ ...form, wardOrVillage: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>လက်ရှိကျောင်းတိုက်-ကျောင်းဆောင်</label>
-            <input
-              type="text"
-              value={form.currentMonastery}
-              onChange={(e) => setForm({ ...form, currentMonastery: e.target.value })}
-              className={inputCls}
-            />
-          </div>
-          <div>
             <label className={labelCls}>အလုပ်/တာဝန် {req}</label>
             <input
               type="text"
@@ -409,73 +382,139 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelCls}>ဖုန်းနံပါတ် (အဓိက) {req}</label>
-            <input
-              type="tel"
-              inputMode="tel"
-              required
-              value={form.phonePrimary}
-              onChange={(e) => setForm({ ...form, phonePrimary: toPhoneDigits(e.target.value) })}
-              placeholder="ဥပမာ - 09..."
-              className={`${inputCls} latin-nums`}
-            />
-            {autoPin && (
-              <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-                ယာယီ PIN (အလိုအလျောက်):{" "}
-                <span className="latin-nums text-sm">{autoPin}</span> — ဖုန်းနံပါတ်ရဲ့
-                နောက်ဆုံး ၃ လုံး နှစ်ကြိမ်
-              </p>
-            )}
-          </div>
-          <div>
-            <label className={labelCls}>ဖုန်း (အရန်)</label>
-            <input
-              type="tel"
-              inputMode="tel"
-              value={form.phoneSecondary}
-              onChange={(e) => setForm({ ...form, phoneSecondary: toPhoneDigits(e.target.value) })}
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Viber</label>
-            <input
-              type="text"
-              value={form.viber}
-              onChange={(e) => setForm({ ...form, viber: toWesternDigits(e.target.value) })}
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Telegram</label>
-            <input
-              type="text"
-              value={form.telegram}
-              onChange={(e) => setForm({ ...form, telegram: toWesternDigits(e.target.value) })}
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>အီးမေးလ်</label>
-            <input
-              type="text"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: toWesternDigits(e.target.value) })}
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Facebook</label>
-            <input
-              type="text"
-              value={form.facebook}
-              onChange={(e) => setForm({ ...form, facebook: toWesternDigits(e.target.value) })}
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
+        <div>
+          <label className={labelCls}>ဖုန်းနံပါတ် (အဓိက) {req}</label>
+          <input
+            type="tel"
+            inputMode="tel"
+            required
+            value={form.phonePrimary}
+            onChange={(e) => setForm({ ...form, phonePrimary: toPhoneDigits(e.target.value) })}
+            placeholder="ဥပမာ - 09..."
+            className={`${inputCls} latin-nums`}
+          />
+          {autoPin && (
+            <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              ယာယီ PIN (အလိုအလျောက်):{" "}
+              <span className="latin-nums text-sm">{autoPin}</span> — ဖုန်းနံပါတ်ရဲ့
+              နောက်ဆုံး ၃ လုံး နှစ်ကြိမ်
+            </p>
+          )}
         </div>
+
+        {/* Collapsible Optional Section — same as the register form:
+            only the must-fill fields stay visible above; everything
+            optional lives here, collapsed by default. */}
+        <section className="rounded-2xl border border-stone-200 bg-stone-50">
+          <button
+            type="button"
+            onClick={() => setShowOptional(!showOptional)}
+            className="flex w-full items-center justify-between px-4 py-3 text-left"
+            aria-expanded={showOptional}
+          >
+            <div>
+              <div className="text-sm font-bold text-stone-900">
+                ဖြည့်စွက်လိုက ဖြည့်ရန် (ရွေးချယ်)
+              </div>
+              <div className="text-xs text-stone-600">
+                အတန်း၊ လက်ရှိကျောင်းတိုက်၊ ရွာ/ရပ်ကွက်၊ ဖုန်း (အရန်)၊
+                Viber/Telegram/အီးမေးလ်/Facebook
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-xs">
+              {showOptional ? (
+                <>
+                  <span>ခေါက်သိမ်းမည်</span>
+                  <ChevronUp className="h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  <span>ဖွင့်ကြည့်မည်</span>
+                  <ChevronDown className="h-4 w-4" />
+                </>
+              )}
+            </span>
+          </button>
+
+          {showOptional && (
+            <div className="grid gap-4 rounded-b-2xl border-t border-stone-200 bg-white p-4 sm:grid-cols-2">
+              <div>
+                <label className={labelCls}>အမြင့်ဆုံး သင်ယူ/အောင်ခဲ့သည့် အတန်း</label>
+                <input
+                  type="text"
+                  value={form.degreeName}
+                  onChange={(e) => setForm({ ...form, degreeName: e.target.value })}
+                  placeholder="ဥပမာ - ကျမ်းပြီး၊ ကျမ်းစွဲ၊ အကြီးတန်း"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>လက်ရှိကျောင်းတိုက်-ကျောင်းဆောင်</label>
+                <input
+                  type="text"
+                  value={form.currentMonastery}
+                  onChange={(e) => setForm({ ...form, currentMonastery: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>ရွာ/ရပ်ကွက်</label>
+                <input
+                  type="text"
+                  value={form.wardOrVillage}
+                  onChange={(e) => setForm({ ...form, wardOrVillage: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>ဖုန်း (အရန်)</label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={form.phoneSecondary}
+                  onChange={(e) => setForm({ ...form, phoneSecondary: toPhoneDigits(e.target.value) })}
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Viber</label>
+                <input
+                  type="text"
+                  value={form.viber}
+                  onChange={(e) => setForm({ ...form, viber: toWesternDigits(e.target.value) })}
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Telegram</label>
+                <input
+                  type="text"
+                  value={form.telegram}
+                  onChange={(e) => setForm({ ...form, telegram: toWesternDigits(e.target.value) })}
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>အီးမေးလ်</label>
+                <input
+                  type="text"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: toWesternDigits(e.target.value) })}
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Facebook</label>
+                <input
+                  type="text"
+                  value={form.facebook}
+                  onChange={(e) => setForm({ ...form, facebook: toWesternDigits(e.target.value) })}
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+            </div>
+          )}
+        </section>
 
         <button
           type="submit"
