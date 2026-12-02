@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
-          loginPhoneHash,
+          loginPhoneHash: phoneLookupHash,
           loginEmail: emailRaw || null,
           passwordHash: tempPinHash,
           passwordIsTemporary: false,
