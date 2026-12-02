@@ -221,7 +221,7 @@ type PageRow = Prisma.AlumniProfileGetPayload<{
   omit: { hideContactsWeb: true };
 }>;
 
-function mapProfile(p: PageRow, hidden: boolean, isDuplicate: boolean, phoneDuplicateWith: string[]) {
+function mapProfile(p: PageRow, hidden: boolean, isDuplicate: boolean, phoneDuplicateWith: string[] = []) {
   return {
     id: p.id,
     userId: p.userId,
