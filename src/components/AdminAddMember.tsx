@@ -5,6 +5,13 @@
 // tells the person that one rule; the member logs in with phone + that
 // PIN. No expiry and no forced PIN change — the member can keep this PIN
 // indefinitely, and can change it voluntarily on the Profile page.
+//
+// The visible fields mirror the register form's must-fill section
+// (name, birthplace, country, region/township, dormitory, current
+// monastery, phone); monk/lay, degree, batch year, role and the other
+// contacts live in the optional section. Server validation follows the
+// register API: monk/lay defaults to MONK, batch year and role may be
+// empty.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -108,13 +115,7 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
       return;
     }
 
-    const otherMatch =
-      form.countryCode === "OTHER" ? findCountryByTypedName(form.countryOther) : undefined;
     const finalDorm = form.dormitory === DORMITORY_OTHER ? form.dormitoryOther : form.dormitory;
-    const countryName =
-      form.countryCode === "OTHER"
-        ? form.countryOther
-        : COUNTRIES.find((c) => c.code === form.countryCode)?.nameMm || "";
 
     setBusy(true);
     try {
@@ -128,7 +129,8 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
           batchYearDisplay: form.batchYearDisplay,
           dormitory: finalDorm,
           birthplace: form.birthplace,
-          countryName,
+          countryCode: form.countryCode,
+          countryOther: form.countryOther,
           region: form.region,
           townshipOrCity: isDomestic ? form.township : form.city,
           wardOrVillage: form.wardOrVillage,
@@ -222,28 +224,6 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
             />
           </div>
           <div>
-            <label className={labelCls}>ရဟန်း/လူ {req}</label>
-            <select
-              value={form.monkOrLay}
-              onChange={(e) => setForm({ ...form, monkOrLay: e.target.value })}
-              className={inputCls}
-            >
-              <option value="MONK">ရဟန်း</option>
-              <option value="LAY">လူ</option>
-            </select>
-          </div>
-          <div>
-            <label className={labelCls}>ကျောင်းသို့ရောက်သည့် ခုနှစ် {req}</label>
-            <input
-              type="text"
-              required
-              value={form.batchYearDisplay}
-              onChange={(e) => setForm({ ...form, batchYearDisplay: e.target.value })}
-              placeholder="ဥပမာ - ၁၃၆၅ (သို့) မမှတ်မိ"
-              className={`${inputCls} latin-nums`}
-            />
-          </div>
-          <div>
             <label className={labelCls}>မွေးဇာတိမြို့ {req}</label>
             <input
               type="text"
@@ -253,30 +233,6 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
               placeholder="ဥပမာ - အရာတော်၊ မုံရွာ"
               className={inputCls}
             />
-          </div>
-          <div>
-            <label className={labelCls}>နေခဲ့ဖူးသည့် ကျောင်းဆောင် {req}</label>
-            <select
-              value={form.dormitory}
-              onChange={(e) => setForm({ ...form, dormitory: e.target.value })}
-              className={inputCls}
-            >
-              {[...dormitoryOptions, DORMITORY_OTHER].map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-            {form.dormitory === DORMITORY_OTHER && (
-              <input
-                type="text"
-                required
-                value={form.dormitoryOther}
-                onChange={(e) => setForm({ ...form, dormitoryOther: e.target.value })}
-                placeholder="ကျောင်းဆောင်အမည် ရေးပါ"
-                className={`${inputCls} mt-2`}
-              />
-            )}
           </div>
         </div>
 
@@ -371,12 +327,37 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
             </>
           )}
           <div>
-            <label className={labelCls}>အလုပ်/တာဝန် {req}</label>
+            <label className={labelCls}>နေခဲ့ဖူးသည့် ကျောင်းဆောင် {req}</label>
+            <select
+              value={form.dormitory}
+              onChange={(e) => setForm({ ...form, dormitory: e.target.value })}
+              className={inputCls}
+            >
+              {[...dormitoryOptions, DORMITORY_OTHER].map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            {form.dormitory === DORMITORY_OTHER && (
+              <input
+                type="text"
+                required
+                value={form.dormitoryOther}
+                onChange={(e) => setForm({ ...form, dormitoryOther: e.target.value })}
+                placeholder="ကျောင်းဆောင်အမည် ရေးပါ"
+                className={`${inputCls} mt-2`}
+              />
+            )}
+          </div>
+          <div>
+            <label className={labelCls}>သီတင်းသုံးရာကျောင်း {req}</label>
             <input
               type="text"
               required
-              value={form.currentRoleOrMonastery}
-              onChange={(e) => setForm({ ...form, currentRoleOrMonastery: e.target.value })}
+              value={form.currentMonastery}
+              onChange={(e) => setForm({ ...form, currentMonastery: e.target.value })}
+              placeholder="လက်ရှိ သီတင်းသုံးနေသော ကျောင်းတိုက် (သို့) နေရာ"
               className={inputCls}
             />
           </div>
@@ -417,8 +398,8 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
                 ဖြည့်စွက်လိုက ဖြည့်ရန် (ရွေးချယ်)
               </div>
               <div className="text-xs text-stone-600">
-                အတန်း၊ လက်ရှိကျောင်းတိုက်၊ ရွာ/ရပ်ကွက်၊ ဖုန်း (အရန်)၊
-                Viber/Telegram/အီးမေးလ်/Facebook
+                ရဟန်း/လူ၊ အတန်း၊ ကျောင်းသို့ရောက်သည့် ခုနှစ်၊ အလုပ်/တာဝန်၊
+                ရွာ/ရပ်ကွက်၊ ဖုန်း (အရန်)၊ Viber/Telegram/အီးမေးလ်/Facebook
               </div>
             </div>
             <span className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-xs">
@@ -439,6 +420,17 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
           {showOptional && (
             <div className="grid gap-4 rounded-b-2xl border-t border-stone-200 bg-white p-4 sm:grid-cols-2">
               <div>
+                <label className={labelCls}>ရဟန်း/လူ</label>
+                <select
+                  value={form.monkOrLay}
+                  onChange={(e) => setForm({ ...form, monkOrLay: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="MONK">ရဟန်း</option>
+                  <option value="LAY">လူ</option>
+                </select>
+              </div>
+              <div>
                 <label className={labelCls}>အမြင့်ဆုံး သင်ယူ/အောင်ခဲ့သည့် အတန်း</label>
                 <input
                   type="text"
@@ -449,11 +441,21 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
                 />
               </div>
               <div>
-                <label className={labelCls}>လက်ရှိကျောင်းတိုက်-ကျောင်းဆောင်</label>
+                <label className={labelCls}>ကျောင်းသို့ရောက်သည့် ခုနှစ်</label>
                 <input
                   type="text"
-                  value={form.currentMonastery}
-                  onChange={(e) => setForm({ ...form, currentMonastery: e.target.value })}
+                  value={form.batchYearDisplay}
+                  onChange={(e) => setForm({ ...form, batchYearDisplay: e.target.value })}
+                  placeholder="ဥပမာ - ၁၃၆၅ (သို့) မမှတ်မိ"
+                  className={`${inputCls} latin-nums`}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>အလုပ်/တာဝန်</label>
+                <input
+                  type="text"
+                  value={form.currentRoleOrMonastery}
+                  onChange={(e) => setForm({ ...form, currentRoleOrMonastery: e.target.value })}
                   className={inputCls}
                 />
               </div>

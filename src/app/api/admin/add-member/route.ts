@@ -1,28 +1,32 @@
 // Admin adds ONE member directly (for alumni who cannot fill the form
-// themselves). Same outcome as the Excel import confirm step: the member
-// is created VERIFIED at once (no separate approval), with a login PIN
-// derived from the phone number — its last 3 digits, twice (e.g. phone
-// ...456 -> PIN 456456) — so the admin only has to tell the person one
-// easy rule instead of inventing and remembering a PIN.
+// themselves). The member is created VERIFIED at once (no separate
+// approval), with a login PIN derived from the phone number — its last 3
+// digits, twice (e.g. phone ...456 -> PIN 456456).
 //
-// DIFFERENCE from the Excel import: NO expiry and NO forced PIN change.
-// The account is a normal account (passwordIsTemporary=false), so the
-// member can keep this PIN indefinitely and is never forced to /set-pin.
-// The PIN is returned once in the response so the admin can tell the
-// member. Trade-off, stated plainly: the PIN is guessable from the phone
-// number (visible to all logged-in members in the directory) and it
-// stays guessable until the member changes it voluntarily on the
-// Profile page — that is the user's explicit choice.
+// Validation mirrors the REGISTER form / API, not the Excel import:
+// the must-fill fields are exactly the register form's must-fill
+// section — fullName, birthplace, country, region/township, dormitory,
+// currentMonastery, phonePrimary. monkOrLay defaults to MONK,
+// batchYearDisplay and currentRoleOrMonastery may be empty (the member
+// or admin can fill them later via the optional section / edit).
+// The PIN has NO expiry and NO forced change (user's explicit decision):
+// the account is a normal account (passwordIsTemporary=false), so the
+// member can keep this PIN indefinitely and change it voluntarily on
+// the Profile page. Trade-off, stated plainly: the PIN is guessable
+// from the phone number (visible to all logged-in members in the
+// directory) and stays guessable until the member changes it.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, hashPassword } from "@/lib/auth";
-import { encryptField } from "@/lib/crypto";
+import { encryptField, hmacLookup } from "@/lib/crypto";
+import { COUNTRIES, findCountryByTypedName } from "@/lib/mimu-locations";
 import {
-  IMPORT_COLUMNS,
-  validateRow,
-  type ValidImportRow,
-} from "@/lib/excel-import";
-import { normalizePhoneForHash } from "@/lib/myanmar-utils";
+  buildSearchNameKey,
+  isValidPhoneNumber,
+  normalizeMyanmarText,
+  normalizePhoneForHash,
+  toWesternDigits,
+} from "@/lib/myanmar-utils";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 
@@ -52,31 +56,93 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "ပေးပို့မှု မမှန်ပါ။" }, { status: 400 });
   }
 
-  // Same validation as one Excel import row (same required fields,
-  // same country/phone rules). Keys are the IMPORT_COLUMNS keys.
-  const raw: Record<string, string> = {};
-  for (const col of IMPORT_COLUMNS) {
-    const v = body[col.key];
-    raw[col.key] = typeof v === "string" ? v.trim() : "";
+  const str = (k: string) => String(body[k] || "");
+  const fullName = normalizeMyanmarText(str("fullName"));
+  const birthplace = normalizeMyanmarText(str("birthplace"));
+  const dormitory = normalizeMyanmarText(str("dormitory"));
+  const currentMonastery = normalizeMyanmarText(str("currentMonastery"));
+  const currentRoleOrMonastery = normalizeMyanmarText(str("currentRoleOrMonastery")) || "";
+  const degreeName = normalizeMyanmarText(str("degreeName")) || null;
+  const batchYearDisplay = normalizeMyanmarText(str("batchYearDisplay")) || "";
+  const phonePrimary = toWesternDigits(str("phonePrimary")).trim();
+  const townshipOrCity = normalizeMyanmarText(str("townshipOrCity"));
+
+  // Resolve the country FIRST (same block as the register API): a known
+  // country typed into the "အခြား" box is stored under its real code.
+  let countryCode = str("countryCode").trim() || "MM";
+  let countryName: string;
+  if (countryCode === "OTHER") {
+    const typed = normalizeMyanmarText(str("countryOther") || "အခြား");
+    const matched = findCountryByTypedName(typed);
+    if (matched && matched.code !== "OTHER") {
+      countryCode = matched.code;
+      countryName = matched.nameMm;
+    } else {
+      countryName = typed;
+    }
+  } else {
+    const countryObj = COUNTRIES.find((c) => c.code === countryCode);
+    countryName = countryObj?.nameMm || "မြန်မာ";
   }
-  const result = validateRow(2, raw);
-  if (result.status !== "ok" || !result.data) {
+  const isDomestic = countryCode === "MM";
+  // Domestic users pick a township (stored as the city too). Foreign
+  // users have no township; an OTHER->MM member keeps the typed city.
+  const township =
+    isDomestic && str("countryCode").trim() === "MM" && townshipOrCity
+      ? townshipOrCity
+      : null;
+  const city = townshipOrCity;
+
+  // Must-fill check — the register form's must-fill section (minus the
+  // password, which the auto PIN replaces).
+  if (
+    !fullName ||
+    !birthplace ||
+    !dormitory ||
+    !currentMonastery ||
+    !phonePrimary ||
+    !((isDomestic && (township || city)) || (!isDomestic && city))
+  ) {
     return NextResponse.json(
-      { error: result.errors.join(" ") || "အချက်အလက် မမှန်ပါ။", errors: result.errors },
+      { error: "မဖြစ်မနေ ဖြည့်သွင်းရမည့် အချက်အလက်များကို ပြည့်စုံစွာ ဖြည့်ပါ။" },
       { status: 400 }
     );
   }
-  const data = result.data as ValidImportRow;
+  const region = normalizeMyanmarText(str("region")) || null;
+  if (isDomestic && township && !region) {
+    return NextResponse.json(
+      { error: "ပြည်တွင်းနေထိုင်သူအတွက် တိုင်းဒေသကြီး / ပြည်နယ်ကို ရွေးချယ်ပါ။" },
+      { status: 400 }
+    );
+  }
 
-  // Duplicate check: same as the Excel import (phone hash in both
-  // tables, email in User).
+  if (!isValidPhoneNumber(phonePrimary)) {
+    return NextResponse.json(
+      { error: "ဖုန်းနံပါတ် (အဓိက) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။ ဥပမာ - 09..." },
+      { status: 400 }
+    );
+  }
+  const phoneSecondaryRaw = toWesternDigits(str("phoneSecondary")).trim();
+  if (phoneSecondaryRaw && !isValidPhoneNumber(phoneSecondaryRaw)) {
+    return NextResponse.json(
+      { error: "ဖုန်း (အရန်) မှာ ဂဏန်းများသာ ထည့်သွင်းပါ။" },
+      { status: 400 }
+    );
+  }
+  const emailRaw = toWesternDigits(str("email")).trim().toLowerCase();
+  if (emailRaw && !/.+@.+\..+/.test(emailRaw)) {
+    return NextResponse.json({ error: "အီးမေးလ် ပုံစံ မမှန်ပါ။" }, { status: 400 });
+  }
+
+  // Duplicate check: phone hash in both tables, email in User.
+  const phoneLookupHash = hmacLookup(normalizePhoneForHash(phonePrimary));
   const [phoneUsers, phoneProfiles] = await Promise.all([
     prisma.user.findMany({
-      where: { loginPhoneHash: data.phoneLookupHash },
+      where: { loginPhoneHash: phoneLookupHash },
       select: { profile: { select: { alumniCode: true } } },
     }),
     prisma.alumniProfile.findMany({
-      where: { phoneLookupHash: data.phoneLookupHash },
+      where: { phoneLookupHash },
       select: { alumniCode: true },
     }),
   ]);
@@ -88,9 +154,9 @@ export async function POST(req: NextRequest) {
       { status: 409 }
     );
   }
-  if (data.email) {
+  if (emailRaw) {
     const emailUser = await prisma.user.findFirst({
-      where: { loginEmail: data.email },
+      where: { loginEmail: emailRaw },
       select: { id: true },
     });
     if (emailUser) {
@@ -103,7 +169,7 @@ export async function POST(req: NextRequest) {
 
   // PIN: last 3 digits of the phone number, twice. No expiry, no
   // forced change — a normal account (see the file header).
-  const digits = normalizePhoneForHash(data.phonePrimary);
+  const digits = normalizePhoneForHash(phonePrimary);
   const last3 = digits.slice(-3);
   const tempPin = last3 + last3;
 
@@ -114,12 +180,18 @@ export async function POST(req: NextRequest) {
   });
   const alumniCode = nextAlumniCode(lastProfile?.alumniCode || null);
 
+  const monkOrLay = ["MONK", "LAY", "NUN", "OTHER"].includes(str("monkOrLay"))
+    ? (str("monkOrLay") as "MONK" | "LAY" | "NUN" | "OTHER")
+    : "MONK";
+  const batchDigits = toWesternDigits(batchYearDisplay).match(/\d{4}/);
+  const batchYearMm = batchDigits ? parseInt(batchDigits[0], 10) : null;
+
   try {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
-          loginPhoneHash: data.phoneLookupHash,
-          loginEmail: data.email,
+          loginPhoneHash,
+          loginEmail: emailRaw || null,
           passwordHash: tempPinHash,
           passwordIsTemporary: false,
           role: "MEMBER",
@@ -130,30 +202,30 @@ export async function POST(req: NextRequest) {
         data: {
           userId: user.id,
           alumniCode,
-          monkOrLay: data.monkOrLay,
-          fullName: data.fullName,
-          normalizedName: data.normalizedName,
-          birthplace: data.birthplace,
-          degreeName: data.degreeName,
-          batchYearMm: data.batchYearMm,
-          batchYearDisplay: data.batchYearDisplay,
-          dormitory: data.dormitory,
-          currentMonastery: data.currentMonastery,
-          currentRoleOrMonastery: data.currentRoleOrMonastery,
-          countryCode: data.countryCode,
-          countryName: data.countryName,
-          isDomestic: data.isDomestic,
-          region: data.region,
-          township: data.township,
-          city: data.city,
-          wardOrVillage: data.wardOrVillage,
-          phonePrimaryEnc: encryptField(data.phonePrimary)!,
-          phoneLookupHash: data.phoneLookupHash,
-          phoneSecondaryEnc: encryptField(data.phoneSecondary),
-          viberEnc: encryptField(data.viber),
-          telegramEnc: encryptField(data.telegram),
-          emailEnc: encryptField(data.email),
-          facebookEnc: encryptField(data.facebook),
+          monkOrLay,
+          fullName,
+          normalizedName: buildSearchNameKey(fullName),
+          birthplace,
+          degreeName,
+          batchYearMm,
+          batchYearDisplay,
+          dormitory,
+          currentMonastery: currentMonastery || null,
+          currentRoleOrMonastery,
+          countryCode,
+          countryName,
+          isDomestic,
+          region,
+          township,
+          city,
+          wardOrVillage: normalizeMyanmarText(str("wardOrVillage")) || null,
+          phonePrimaryEnc: encryptField(phonePrimary)!,
+          phoneLookupHash,
+          phoneSecondaryEnc: encryptField(phoneSecondaryRaw || null),
+          viberEnc: encryptField(toWesternDigits(str("viber")).trim() || null),
+          telegramEnc: encryptField(toWesternDigits(str("telegram")).trim() || null),
+          emailEnc: encryptField(emailRaw || null),
+          facebookEnc: encryptField(toWesternDigits(str("facebook")).trim() || null),
           showPhoneWeb: false,
           showViberTgWeb: false,
           showEmailFbWeb: false,
@@ -186,13 +258,13 @@ export async function POST(req: NextRequest) {
     actorId: admin.userId,
     action: "ADMIN_ADD_MEMBER",
     targetType: "AlumniProfile",
-    details: { alumniCode, fullName: data.fullName },
+    details: { alumniCode, fullName },
   });
 
   return NextResponse.json({
     ok: true,
     alumniCode,
-    fullName: data.fullName,
+    fullName,
     tempPin,
   });
 }
