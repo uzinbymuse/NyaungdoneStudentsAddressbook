@@ -92,8 +92,14 @@ export async function GET(req: NextRequest) {
       seenPhone.add(p.phoneLookupHash);
     }
   }
+  // A profile the admin already verified keeps no duplicate warning:
+  // approval means the admin reviewed it and decided it is a distinct
+  // person (same name, or a shared family phone). The name/phone still
+  // counts for detection, so a PENDING profile matching a VERIFIED one
+  // is still flagged.
   const duplicateIds = new Set<string>();
   for (const p of lite) {
+    if (p.profileStatus === "VERIFIED") continue;
     if (
       (p.normalizedName && dupName.has(p.normalizedName)) ||
       (p.phoneLookupHash && dupPhone.has(p.phoneLookupHash))
