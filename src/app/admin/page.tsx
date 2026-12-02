@@ -21,6 +21,7 @@ import { COUNTRIES } from "@/lib/mimu-locations";
 import { DORMITORY_OTHER } from "@/lib/dormitories";
 import { toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import ExcelImport from "@/components/ExcelImport";
+import AdminAddMember from "@/components/AdminAddMember";
 import AdminBackup from "@/components/AdminBackup";
 
 interface AdminAlumni {
@@ -977,6 +978,7 @@ export default function AdminDashboardPage() {
       {/* Tab Content: BATCH IMPORT */}
       {tab === "IMPORT" && (
         <div className="space-y-4">
+          <AdminAddMember onAdded={() => loadDashboard()} />
           <ExcelImport />
           <div className="rounded-2xl border border-stone-200 bg-white p-6">
           <div className="flex items-center gap-2">

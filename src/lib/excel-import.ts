@@ -165,7 +165,7 @@ function normalizeImportPhone(raw: string, isDomestic: boolean): string {
   return hasPlus ? `+${digits}` : digits;
 }
 
-function validateRow(
+export function validateRow(
   rowNumber: number,
   raw: Record<string, string>
 ): ImportRowResult {
