@@ -13,6 +13,31 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
+  const [phoneAlreadyRegistered, setPhoneAlreadyRegistered] = useState(false);
+
+  // When the main phone is filled: if this number already has a form
+  // (VERIFIED / PENDING / NEEDS_CORRECTION), warn that there is no need
+  // to fill the form again. Warning only — the server still rejects a
+  // duplicate phone at submit. Reuses the public membership check,
+  // which already answers exactly this question.
+  async function checkPhoneAlreadyRegistered() {
+    const phone = form.phonePrimary;
+    if (!isValidPhoneNumber(phone)) {
+      setPhoneAlreadyRegistered(false);
+      return;
+    }
+    try {
+      const res = await fetch("/api/check-membership", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      setPhoneAlreadyRegistered(res.ok && data.status && data.status !== "NOT_FOUND");
+    } catch {
+      setPhoneAlreadyRegistered(false);
+    }
+  }
 
   const [form, setForm] = useState({
     monkOrLay: "MONK",
@@ -362,10 +387,22 @@ export default function RegisterPage() {
                 required
                 inputMode="tel"
                 value={form.phonePrimary}
-                onChange={(e) => setForm({ ...form, phonePrimary: toPhoneDigits(e.target.value) })}
+                onChange={(e) => {
+                  setForm({ ...form, phonePrimary: toPhoneDigits(e.target.value) });
+                  setPhoneAlreadyRegistered(false);
+                }}
+                onBlur={checkPhoneAlreadyRegistered}
                 placeholder="09... (သို့) +66..."
                 className="latin-nums mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base"
               />
+              {phoneAlreadyRegistered && (
+                <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+                  ဤဖုန်းနံပါတ်ဖြင့် ဖောင်ဖြည့်ထားပြီးလျှင် ထပ်ဖြည့်စရာမလို —{" "}
+                  <a href="/login" className="underline">
+                    Login ဝင်ရန်
+                  </a>
+                </p>
+              )}
             </div>
 
             <div className="rounded-2xl border border-stone-200 bg-white p-4">              <label className="block text-base font-semibold text-stone-800">
