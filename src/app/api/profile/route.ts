@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticated } from "@/lib/auth";
+import { getOwnProfile } from "@/lib/profile-data";
 import { decryptField, encryptField, hmacLookup } from "@/lib/crypto";
 import {
   isValidPhoneNumber,
@@ -18,63 +19,12 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const profile = await prisma.alumniProfile.findUnique({
-    where: { id: session.alumniId },
-    include: {
-      consents: true,
-      correctionRequests: {
-        orderBy: { createdAt: "desc" },
-        take: 10,
-      },
-    },
-  });
-
+  const profile = await getOwnProfile(session);
   if (!profile) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return NextResponse.json({
-    profile: {
-      id: profile.id,
-      alumniCode: profile.alumniCode,
-      monkOrLay: profile.monkOrLay,
-      fullName: profile.fullName,
-      formerName: profile.formerName,
-      birthplace: profile.birthplace,
-      degreeName: profile.degreeName,
-      batchYearDisplay: profile.batchYearDisplay,
-      batchYearApprox: profile.batchYearApprox,
-      dormitory: profile.dormitory,
-      stayPeriod: profile.stayPeriod,
-      currentRoleOrMonastery: profile.currentRoleOrMonastery,
-      currentMonastery: profile.currentMonastery,
-      messageToAlumni: profile.messageToAlumni,
-      countryCode: profile.countryCode,
-      countryName: profile.countryName,
-      isDomestic: profile.isDomestic,
-      region: profile.region,
-      township: profile.township,
-      city: profile.city,
-      wardOrVillage: profile.wardOrVillage,
-      phonePrimary: decryptField(profile.phonePrimaryEnc),
-      phoneSecondary: decryptField(profile.phoneSecondaryEnc),
-      viber: decryptField(profile.viberEnc),
-      telegram: decryptField(profile.telegramEnc),
-      email: decryptField(profile.emailEnc),
-      facebook: decryptField(profile.facebookEnc),
-      showPhoneWeb: profile.showPhoneWeb,
-      showViberTgWeb: profile.showViberTgWeb,
-      showEmailFbWeb: profile.showEmailFbWeb,
-      showWardWeb: profile.showWardWeb,
-      showPhonePrint: profile.showPhonePrint,
-      showWardPrint: profile.showWardPrint,
-      profileStatus: profile.profileStatus,
-      verifiedAt: profile.verifiedAt,
-      lastConfirmedAt: profile.lastConfirmedAt,
-      consents: profile.consents,
-      correctionRequests: profile.correctionRequests,
-    },
-  });
+  return NextResponse.json({ profile });
 }
 
 /**

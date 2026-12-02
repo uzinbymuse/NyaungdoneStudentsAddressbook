@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { signSessionToken, verifySessionToken, type SessionPayload } from "./crypto";
@@ -39,8 +40,14 @@ export async function clearSessionCookie(): Promise<void> {
 
 /**
  * Always re-validates against DB on sensitive reads so role/status changes take effect immediately.
+ * Wrapped in React.cache(): within ONE request (layout + page + data
+ * functions) the JWT verify + DB lookup run a single time; each new
+ * request gets a fresh cache, so a changed role/status still takes
+ * effect on the next request. The DB re-check is deliberately kept —
+ * trusting the JWT alone would let a suspended account keep working
+ * until the token expires.
  */
-export async function getCurrentSession(): Promise<SessionPayload | null> {
+export const getCurrentSession = cache(async (): Promise<SessionPayload | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -72,7 +79,7 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
     alumniId: user.profile?.id,
     mustChangePin: user.passwordIsTemporary === true,
   };
-}
+});
 
 export async function requireAuthenticated(): Promise<SessionPayload | null> {
   return getCurrentSession();

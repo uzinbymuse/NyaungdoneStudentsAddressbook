@@ -1,0 +1,134 @@
+import { prisma } from "@/lib/prisma";
+import { decryptField } from "@/lib/crypto";
+import {
+  buildSearchNameKey,
+  maskPhone,
+  normalizeMyanmarText,
+  toWesternDigits,
+} from "@/lib/myanmar-utils";
+import { getHiddenContactIds } from "@/lib/hidden-contacts";
+
+// One directory result as returned to the browser (and as passed to the
+// server-rendered directory page). All values are JSON-plain so the
+// object can travel from a server component to a client component.
+export interface DirectoryItem {
+  id: string;
+  alumniCode: string;
+  monkOrLay: string;
+  fullName: string;
+  formerName: string | null;
+  birthplace: string;
+  degreeName: string | null;
+  batchYearDisplay: string;
+  dormitory: string;
+  stayPeriod: string | null;
+  currentRoleOrMonastery: string;
+  currentMonastery: string | null;
+  messageToAlumni: string | null;
+  photoUrl: string | null;
+  countryCode: string;
+  countryName: string;
+  isDomestic: boolean;
+  region: string | null;
+  township: string | null;
+  city: string;
+  wardOrVillage: string | null;
+  phoneDisplay: string | null;
+  viber: string | null;
+  telegram: string | null;
+  email: string | null;
+  facebook: string | null;
+  lastConfirmedAt: string | null;
+}
+
+export interface DirectoryFilters {
+  q?: string;
+  batch?: string;
+  dormitory?: string;
+  country?: string;
+  region?: string;
+}
+
+// The directory search, shared by GET /api/directory (live searches)
+// and by the server-rendered /directory page (initial results, no
+// filters). Callers handle auth/rate-limiting; this only queries.
+export async function searchDirectory(filters: DirectoryFilters): Promise<DirectoryItem[]> {
+  const q = (filters.q || "").trim();
+  const batchRaw = (filters.batch || "").trim();
+  const dormitory = (filters.dormitory || "").trim();
+  const countryCode = (filters.country || "").trim();
+  const region = (filters.region || "").trim();
+
+  const normalizedQ = q ? buildSearchNameKey(q) : "";
+  const batchDigits = batchRaw ? toWesternDigits(batchRaw).match(/\d{4}/) : null;
+  const batchYearMm = batchDigits ? parseInt(batchDigits[0], 10) : null;
+
+  // Web contacts are visible to every logged-in verified member — no
+  // more contact requests. Only profiles the admin hid (hideContactsWeb)
+  // stay masked/hidden. `omit` keeps this query working before `npx
+  // prisma db push` adds the new column; the helper returns an empty
+  // set in that window.
+  // Run the two independent queries in parallel — one DB round-trip wave
+  // instead of two sequential ones.
+  const [hiddenIds, records] = await Promise.all([
+    getHiddenContactIds(),
+    prisma.alumniProfile.findMany({
+      where: {
+        profileStatus: "VERIFIED",
+        ...(batchYearMm ? { batchYearMm } : {}),
+        ...(dormitory ? { dormitory: { contains: normalizeMyanmarText(dormitory), mode: "insensitive" } } : {}),
+        ...(countryCode ? { countryCode } : {}),
+        ...(region ? { region: { contains: normalizeMyanmarText(region), mode: "insensitive" } } : {}),
+        ...(q
+          ? {
+              OR: [
+                { normalizedName: { contains: normalizedQ, mode: "insensitive" } },
+                { fullName: { contains: normalizeMyanmarText(q), mode: "insensitive" } },
+                { formerName: { contains: normalizeMyanmarText(q), mode: "insensitive" } },
+                { degreeName: { contains: normalizeMyanmarText(q), mode: "insensitive" } },
+                { alumniCode: { contains: q, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      take: 20, // Anti-scraping: max 20 results per query
+      orderBy: [{ batchYearMm: "asc" }, { fullName: "asc" }],
+      omit: { hideContactsWeb: true },
+    }),
+  ]);
+
+  return records.map((r) => {
+    const hidden = hiddenIds.has(r.id);
+    const rawPhone = decryptField(r.phonePrimaryEnc);
+
+    return {
+      id: r.id,
+      alumniCode: r.alumniCode,
+      monkOrLay: r.monkOrLay,
+      fullName: r.fullName,
+      formerName: r.formerName,
+      birthplace: r.birthplace,
+      degreeName: r.degreeName,
+      batchYearDisplay: r.batchYearDisplay,
+      dormitory: r.dormitory,
+      stayPeriod: r.stayPeriod,
+      currentRoleOrMonastery: r.currentRoleOrMonastery,
+      currentMonastery: r.currentMonastery,
+      messageToAlumni: r.messageToAlumni,
+      photoUrl: r.photoUrl,
+      countryCode: r.countryCode,
+      countryName: r.countryName,
+      isDomestic: r.isDomestic,
+      region: r.region,
+      township: r.township,
+      city: r.city,
+      wardOrVillage: r.showWardWeb ? r.wardOrVillage : null,
+      phoneDisplay: hidden ? (rawPhone ? maskPhone(rawPhone) : null) : rawPhone,
+      viber: hidden ? null : decryptField(r.viberEnc),
+      telegram: hidden ? null : decryptField(r.telegramEnc),
+      email: hidden ? null : decryptField(r.emailEnc),
+      facebook: hidden ? null : decryptField(r.facebookEnc),
+      lastConfirmedAt: r.lastConfirmedAt ? r.lastConfirmedAt.toISOString() : null,
+    };
+  });
+}
