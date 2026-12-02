@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   KeyRound,
   Pencil,
   Printer,
+  Search,
   ShieldAlert,
   Trash2,
   Upload,
@@ -159,6 +160,11 @@ export default function AdminDashboardPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [listTotal, setListTotal] = useState(0);
+  // Admin search: typed text is sent to the overview API, which matches
+  // name / former name / birthplace / code / exact phone across ALL
+  // non-merged profiles whatever tab is open.
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dormitoryUsage, setDormitoryUsage] = useState<Record<string, number>>({});
   const [corrections, setCorrections] = useState<CorrectionItem[]>([]);
   const [selfEdits, setSelfEdits] = useState<SelfEditItem[]>([]);
@@ -224,12 +230,14 @@ export default function AdminDashboardPage() {
 
   async function loadDashboard(
     listTabArg: "PENDING" | "ALL" | "DUPLICATES" = listTab,
-    pageArg: number = page
+    pageArg: number = page,
+    qArg: string = searchQuery
   ) {
     setError("");
     try {
+      const qParam = qArg.trim() ? `&q=${encodeURIComponent(qArg.trim())}` : "";
       const ovRes = await fetch(
-        `/api/admin/overview?tab=${listTabArg}&page=${pageArg}`
+        `/api/admin/overview?tab=${listTabArg}&page=${pageArg}${qParam}`
       );
       if (!ovRes.ok) {
         setError("Admin ဝင်ရောက်ခွင့် မရှိပါ။ Admin အကောင့်ဖြင့် Login ဝင်ပါ။");
@@ -255,8 +263,23 @@ export default function AdminDashboardPage() {
     if (id === "PENDING" || id === "ALL" || id === "DUPLICATES") {
       setListTab(id);
       setPage(1);
-      loadDashboard(id, 1);
+      // A tab switch clears the search — search results ignore the tab,
+      // so keeping the query would show the same rows under a new tab.
+      setSearchQuery("");
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+      loadDashboard(id, 1, "");
     }
+  }
+
+  // Search as you type (400 ms pause): page 1 of the matches, whatever
+  // tab is open. Clearing the box reloads the current tab.
+  function handleSearchChange(value: string) {
+    setSearchQuery(value);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => {
+      setPage(1);
+      loadDashboard(listTab, 1, value);
+    }, 400);
   }
 
   function gotoPage(p: number) {
@@ -686,6 +709,31 @@ export default function AdminDashboardPage() {
       {/* Tab Content: PENDING / ALL / DUPLICATES (server-filtered + paged) */}
       {(tab === "PENDING" || tab === "ALL" || tab === "DUPLICATES") && (
         <div className="space-y-4">
+          <div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="အမည် / ဖုန်း / ND-code / မွေးဇာတိမြို့ ဖြင့် ရှာရန်…"
+                className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-9 pr-9 text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange("")}
+                  aria-label="ရှာဖွေမှုကို ရှင်းမည်"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-stone-500 hover:bg-stone-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            {searchQuery.trim() && (
+              <p className="mt-1.5 text-xs text-stone-500">တွေ့ရှိချက် {listTotal} ခု</p>
+            )}
+          </div>
           {alumniList.map(
             (item) => (
               <div

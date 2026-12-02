@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { decryptField } from "@/lib/crypto";
+import { decryptField, hmacLookup } from "@/lib/crypto";
 import { getHiddenContactIds } from "@/lib/hidden-contacts";
+import {
+  buildSearchNameKey,
+  normalizeMyanmarText,
+  normalizePhoneForHash,
+  toWesternDigits,
+} from "@/lib/myanmar-utils";
 
 const PAGE_SIZE = 50;
 
@@ -44,6 +50,7 @@ export async function GET(req: NextRequest) {
     ? (tabRaw as ListTab)
     : "ALL";
   const page = Math.max(1, parseInt(sp.get("page") || "1", 10) || 1);
+  const q = (sp.get("q") || "").trim();
 
   // Lightweight pass over every (non-merged) profile — only tiny columns,
   // no decrypt, no consents join — to compute stats, duplicates and
@@ -154,7 +161,30 @@ export async function GET(req: NextRequest) {
   // Filter + count for the requested tab.
   let where: Prisma.AlumniProfileWhereInput;
   let listTotal: number;
-  if (tab === "PENDING") {
+  if (q) {
+    // Admin search: name (Myanmar-normalized, so Zawgyi/Unicode typing
+    // both match), former name, birthplace, alumni code — and an exact
+    // phone number (hashed, so 09... and +959... spellings match).
+    // Searches ALL non-merged profiles whatever tab is open, so the
+    // admin finds the row to edit without guessing its status.
+    const normalizedQ = buildSearchNameKey(q);
+    const digits = toWesternDigits(q).replace(/[^0-9]/g, "");
+    const phoneHash = digits.length >= 6 ? hmacLookup(normalizePhoneForHash(digits)) : null;
+    where = {
+      profileStatus: { not: "MERGED" },
+      OR: [
+        ...(normalizedQ
+          ? [{ normalizedName: { contains: normalizedQ, mode: "insensitive" as const } }]
+          : []),
+        { fullName: { contains: normalizeMyanmarText(q), mode: "insensitive" as const } },
+        { formerName: { contains: normalizeMyanmarText(q), mode: "insensitive" as const } },
+        { birthplace: { contains: normalizeMyanmarText(q), mode: "insensitive" as const } },
+        { alumniCode: { contains: q, mode: "insensitive" as const } },
+        ...(phoneHash ? [{ phoneLookupHash: phoneHash }] : []),
+      ],
+    };
+    listTotal = await prisma.alumniProfile.count({ where });
+  } else if (tab === "PENDING") {
     where = { profileStatus: "PENDING" };
     listTotal = stats.pending;
   } else if (tab === "DUPLICATES") {
