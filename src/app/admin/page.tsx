@@ -64,6 +64,7 @@ interface AdminAlumni {
   adminNote?: string | null;
   profileStatus: string;
   isPotentialDuplicate: boolean;
+  phoneDuplicateWith: string[];
 }
 
 interface DormitoryItem {
@@ -703,6 +704,12 @@ export default function AdminDashboardPage() {
                       {item.isPotentialDuplicate && (
                         <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
                           <AlertTriangle className="h-3 w-3" /> အမည်/ဖုန်းတူ ရှိနိုင်သည်
+                        </span>
+                      )}
+                      {item.phoneDuplicateWith.length > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
+                          <AlertTriangle className="h-3 w-3" /> ဖုန်းနံပါတ် တူနေသည် (
+                          {item.phoneDuplicateWith.join(", ")})
                         </span>
                       )}
                     </div>

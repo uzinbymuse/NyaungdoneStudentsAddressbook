@@ -92,11 +92,14 @@ export async function GET(req: NextRequest) {
       seenPhone.add(p.phoneLookupHash);
     }
   }
-  // A profile the admin already verified keeps no duplicate warning:
-  // approval means the admin reviewed it and decided it is a distinct
-  // person (same name, or a shared family phone). The name/phone still
-  // counts for detection, so a PENDING profile matching a VERIFIED one
-  // is still flagged.
+  // A profile the admin already verified keeps no NAME-duplicate
+  // warning: approval means the admin reviewed it and decided it is a
+  // distinct person (same name is common). The name/phone still counts
+  // for detection, so a PENDING profile matching a VERIFIED one is
+  // still flagged. A SHARED PHONE is different: two profiles on one
+  // phone number are always shown (see phoneDuplicateWith below), even
+  // VERIFIED ones, so the admin can review and delete the one that
+  // should not be there.
   const duplicateIds = new Set<string>();
   for (const p of lite) {
     if (p.profileStatus === "VERIFIED") continue;
@@ -107,6 +110,31 @@ export async function GET(req: NextRequest) {
       duplicateIds.add(p.id);
     }
   }
+
+  // Phone duplicates, any status: profile id -> the alumni codes of the
+  // OTHER non-merged profiles sharing the same phoneLookupHash. Shown
+  // on the row as "ဖုန်းနံပါတ် တူနေသည် (ND-XXXX)" so the admin can
+  // review and delete the wrong one.
+  const phoneDuplicateWith = new Map<string, string[]>();
+  const byPhone = new Map<string, (typeof lite)[number][]>();
+  for (const p of lite) {
+    if (!p.phoneLookupHash) continue;
+    const group = byPhone.get(p.phoneLookupHash) || [];
+    group.push(p);
+    byPhone.set(p.phoneLookupHash, group);
+  }
+  for (const group of byPhone.values()) {
+    if (group.length < 2) continue;
+    for (const p of group) {
+      phoneDuplicateWith.set(
+        p.id,
+        group.filter((o) => o.id !== p.id).map((o) => o.alumniCode)
+      );
+    }
+  }
+  // The Duplicates tab lists name/phone warnings (non-VERIFIED) plus
+  // every phone duplicate, whatever its status.
+  const duplicatesTabIds = new Set([...duplicateIds, ...phoneDuplicateWith.keys()]);
 
   const dormitoryUsage: Record<string, number> = {};
   for (const p of lite) {
@@ -120,7 +148,7 @@ export async function GET(req: NextRequest) {
     domestic: lite.filter((p) => p.isDomestic && p.profileStatus === "VERIFIED").length,
     international: lite.filter((p) => !p.isDomestic && p.profileStatus === "VERIFIED").length,
     pendingCorrections: corrections.length,
-    duplicateCount: duplicateIds.size,
+    duplicateCount: duplicatesTabIds.size,
   };
 
   // Filter + count for the requested tab.
@@ -130,8 +158,8 @@ export async function GET(req: NextRequest) {
     where = { profileStatus: "PENDING" };
     listTotal = stats.pending;
   } else if (tab === "DUPLICATES") {
-    where = { id: { in: [...duplicateIds] } };
-    listTotal = duplicateIds.size;
+    where = { id: { in: [...duplicatesTabIds] } };
+    listTotal = duplicatesTabIds.size;
   } else {
     where = { profileStatus: { not: "MERGED" } };
     listTotal = stats.total;
@@ -149,7 +177,7 @@ export async function GET(req: NextRequest) {
   });
 
   const alumniList = pageRows.map((p) =>
-    mapProfile(p, hiddenIds.has(p.id), duplicateIds.has(p.id))
+    mapProfile(p, hiddenIds.has(p.id), duplicateIds.has(p.id), phoneDuplicateWith.get(p.id) || [])
   );
 
   const byUserId = new Map<string, (typeof lite)[number]>();
@@ -193,7 +221,7 @@ type PageRow = Prisma.AlumniProfileGetPayload<{
   omit: { hideContactsWeb: true };
 }>;
 
-function mapProfile(p: PageRow, hidden: boolean, isDuplicate: boolean) {
+function mapProfile(p: PageRow, hidden: boolean, isDuplicate: boolean, phoneDuplicateWith: string[]) {
   return {
     id: p.id,
     userId: p.userId,
@@ -235,6 +263,7 @@ function mapProfile(p: PageRow, hidden: boolean, isDuplicate: boolean) {
     printExclusionNote: p.printExclusionNote,
     profileStatus: p.profileStatus,
     isPotentialDuplicate: isDuplicate,
+    phoneDuplicateWith,
     createdAt: p.createdAt,
   };
 }
