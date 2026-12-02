@@ -3,7 +3,8 @@
 // approval step — and the login PIN is automatic: the last 3 digits of
 // their phone number, twice (e.g. phone ...456 -> PIN 456456). The admin
 // tells the person that one rule; the member logs in with phone + that
-// PIN and must set their own PIN on first login (60-day expiry).
+// PIN. No expiry and no forced PIN change — the member can keep this PIN
+// indefinitely, and can change it voluntarily on the Profile page.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -40,7 +41,6 @@ interface AddResult {
   alumniCode: string;
   fullName: string;
   tempPin: string;
-  expiresAt: string;
 }
 
 export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
@@ -173,8 +173,9 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
         သပ်သပ် approve လုပ်စရာ မလိုပါ။ Login PIN က ဖုန်းနံပါတ်ရဲ့{" "}
         <strong>နောက်ဆုံး ၃ လုံး နှစ်ကြိမ်</strong> အလိုအလျောက် ဖြစ်မယ်
         (ဥပမာ - ဖုန်း ...456 ဆို PIN 456456)။ သူ့ကို ဖုန်းနံပါတ် + ဒီ PIN နဲ့
-        Login ဝင်ပြီး ပထမအကြိမ်မှာ PIN အသစ် ပြောင်းရမယ်လို့ ပြောပေးပါ (ယာယီ PIN
-        သက်တမ်း ၆၀ ရက်)။
+        Login ဝင်လို့ ရကြောင်း ပြောပေးပါ — <strong>သက်တမ်း မရှိပါ</strong>,
+        PIN အသစ် ပြောင်းစရာ မလိုဘဲ ဒီ PIN နဲ့ပဲ ဆက်သုံးနိုင်ပါတယ် (ပြောင်းချင်ရင်
+        သူ့ဘာသာ Profile စာမျက်နှာမှာ ပြောင်းနိုင်ပါတယ်)။
       </p>
 
       {error && (
@@ -190,13 +191,12 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
             ဖြစ်ပြီးသားပါ။
           </p>
           <p className="mt-2 text-stone-700">
-            ယာယီ PIN:{" "}
+            Login PIN:{" "}
             <strong className="latin-nums text-base text-stone-900">
               {result.tempPin}
             </strong>{" "}
-            — သူ့ကို ဒီ PIN နဲ့ Login ဝင်ခိုင်းပါ။ ပထမအကြိမ် Login မှာ PIN
-            အသစ် မဖြစ်မနေ ပြောင်းရပါမယ် (သက်တမ်း{" "}
-            {new Date(result.expiresAt).toLocaleDateString("en-GB")} အထိ)။
+            — သူ့ကို ဒီ PIN နဲ့ Login ဝင်ခိုင်းပါ။ သက်တမ်း မရှိပါ — PIN အသစ်
+            ပြောင်းစရာ မလိုဘဲ ဒီ PIN နဲ့ပဲ ဆက်သုံးနိုင်ပါတယ်။
           </p>
           <button
             onClick={() => setResult(null)}

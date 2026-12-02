@@ -1,23 +1,24 @@
 // Admin adds ONE member directly (for alumni who cannot fill the form
 // themselves). Same outcome as the Excel import confirm step: the member
-// is created VERIFIED at once (no separate approval), with a temporary
-// login PIN the member must change on first login.
+// is created VERIFIED at once (no separate approval), with a login PIN
+// derived from the phone number — its last 3 digits, twice (e.g. phone
+// ...456 -> PIN 456456) — so the admin only has to tell the person one
+// easy rule instead of inventing and remembering a PIN.
 //
-// The temp PIN is derived from the phone number — its last 3 digits,
-// twice (e.g. phone ...456 -> PIN 456456) — so the admin only has to tell
-// the person one easy rule instead of inventing and remembering a PIN.
-// The PIN is never stored or logged in plain text (only its bcrypt hash);
-// the plain PIN is returned once in the response so the admin can tell
-// the member. First-login PIN change + 60-day expiry bound the risk:
-// until the member changes it, anyone who knows the phone number could
-// guess the PIN, so the member should log in and change it promptly.
+// DIFFERENCE from the Excel import: NO expiry and NO forced PIN change.
+// The account is a normal account (passwordIsTemporary=false), so the
+// member can keep this PIN indefinitely and is never forced to /set-pin.
+// The PIN is returned once in the response so the admin can tell the
+// member. Trade-off, stated plainly: the PIN is guessable from the phone
+// number (visible to all logged-in members in the directory) and it
+// stays guessable until the member changes it voluntarily on the
+// Profile page — that is the user's explicit choice.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, hashPassword } from "@/lib/auth";
 import { encryptField } from "@/lib/crypto";
 import {
   IMPORT_COLUMNS,
-  TEMP_PIN_VALIDITY_DAYS,
   validateRow,
   type ValidImportRow,
 } from "@/lib/excel-import";
@@ -100,13 +101,13 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Temp PIN: last 3 digits of the phone number, twice.
+  // PIN: last 3 digits of the phone number, twice. No expiry, no
+  // forced change — a normal account (see the file header).
   const digits = normalizePhoneForHash(data.phonePrimary);
   const last3 = digits.slice(-3);
   const tempPin = last3 + last3;
 
   const tempPinHash = await hashPassword(tempPin);
-  const expiresAt = new Date(Date.now() + TEMP_PIN_VALIDITY_DAYS * 86400000);
   const lastProfile = await prisma.alumniProfile.findFirst({
     orderBy: { alumniCode: "desc" },
     select: { alumniCode: true },
@@ -120,8 +121,7 @@ export async function POST(req: NextRequest) {
           loginPhoneHash: data.phoneLookupHash,
           loginEmail: data.email,
           passwordHash: tempPinHash,
-          passwordIsTemporary: true,
-          tempPasswordExpiresAt: expiresAt,
+          passwordIsTemporary: false,
           role: "MEMBER",
           accountStatus: "ACTIVE",
         },
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
     actorId: admin.userId,
     action: "ADMIN_ADD_MEMBER",
     targetType: "AlumniProfile",
-    details: { alumniCode, fullName: data.fullName, tempPinExpiresAt: expiresAt.toISOString() },
+    details: { alumniCode, fullName: data.fullName },
   });
 
   return NextResponse.json({
@@ -194,6 +194,5 @@ export async function POST(req: NextRequest) {
     alumniCode,
     fullName: data.fullName,
     tempPin,
-    expiresAt: expiresAt.toISOString(),
   });
 }
