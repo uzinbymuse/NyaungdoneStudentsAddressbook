@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       q: sp.get("q")?.trim() || "",
       batch: sp.get("batch")?.trim() || "",
       dormitory: sp.get("dormitory")?.trim() || "",
-      country: sp.get("country")?.trim() || "",
+      scope: sp.get("scope")?.trim() || "",
       region: sp.get("region")?.trim() || "",
     });
 

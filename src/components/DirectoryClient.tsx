@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { COUNTRIES, MYANMAR_REGIONS } from "@/lib/mimu-locations";
+import { MYANMAR_REGIONS } from "@/lib/mimu-locations";
 import { dedupeAddressParts } from "@/lib/myanmar-utils";
 import type { DirectoryItem } from "@/lib/directory-query";
 import { Mail, MapPin, Phone, Search, UserCheck, AlertCircle } from "lucide-react";
@@ -24,7 +24,7 @@ export default function DirectoryClient({
   const [q, setQ] = useState("");
   const [batch, setBatch] = useState("");
   const [dormitory, setDormitory] = useState("");
-  const [country, setCountry] = useState("");
+  const [scope, setScope] = useState("");
   const [region, setRegion] = useState("");
 
   // Dormitory filter options come from the database (admin-managed),
@@ -39,7 +39,7 @@ export default function DirectoryClient({
     if (q) params.set("q", q);
     if (batch) params.set("batch", batch);
     if (dormitory) params.set("dormitory", dormitory);
-    if (country) params.set("country", country);
+    if (scope) params.set("scope", scope);
     if (region) params.set("region", region);
 
     try {
@@ -109,16 +109,17 @@ export default function DirectoryClient({
             ))}
           </select>
           <select
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
+            value={scope}
+            onChange={(e) => {
+              setScope(e.target.value);
+              // The region filter only applies to domestic members.
+              if (e.target.value !== "domestic") setRegion("");
+            }}
             className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"
           >
-            <option value="">နိုင်ငံအားလုံး</option>
-            {COUNTRIES.filter((c) => c.code !== "OTHER").map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.nameMm}
-              </option>
-            ))}
+            <option value="">အားလုံး</option>
+            <option value="domestic">ပြည်တွင်း</option>
+            <option value="international">ပြည်ပ</option>
           </select>
           <button
             type="submit"
@@ -129,7 +130,7 @@ export default function DirectoryClient({
           </button>
         </form>
 
-        {country === "MM" && (
+        {scope === "domestic" && (
           <div className="mt-3 flex items-center gap-2">
             <select
               value={region}

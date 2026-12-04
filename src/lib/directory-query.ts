@@ -45,7 +45,8 @@ export interface DirectoryFilters {
   q?: string;
   batch?: string;
   dormitory?: string;
-  country?: string;
+  // "" = all, "domestic" = ပြည်တွင်း, "international" = ပြည်ပ.
+  scope?: string;
   region?: string;
 }
 
@@ -56,7 +57,7 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
   const q = (filters.q || "").trim();
   const batchRaw = (filters.batch || "").trim();
   const dormitory = (filters.dormitory || "").trim();
-  const countryCode = (filters.country || "").trim();
+  const scope = (filters.scope || "").trim();
   const region = (filters.region || "").trim();
 
   const normalizedQ = q ? buildSearchNameKey(q) : "";
@@ -77,7 +78,8 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
         profileStatus: "VERIFIED",
         ...(batchYearMm ? { batchYearMm } : {}),
         ...(dormitory ? { dormitory: { contains: normalizeMyanmarText(dormitory), mode: "insensitive" } } : {}),
-        ...(countryCode ? { countryCode } : {}),
+        ...(scope === "domestic" ? { isDomestic: true } : {}),
+        ...(scope === "international" ? { isDomestic: false } : {}),
         ...(region ? { region: { contains: normalizeMyanmarText(region), mode: "insensitive" } } : {}),
         ...(q
           ? {
