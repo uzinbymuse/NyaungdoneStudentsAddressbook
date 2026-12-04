@@ -144,7 +144,7 @@ interface PrintEntry {
 }
 
 export default function AdminDashboardPage() {
-  const [tab, setTab] = useState<"PENDING" | "ALL" | "DUPLICATES" | "CORRECTIONS" | "CHANGES" | "PRINT" | "IMPORT" | "BACKUP" | "LOGS" | "DORMITORIES" | "SETTINGS">("PENDING");
+  const [tab, setTab] = useState<"PENDING" | "ALL" | "DUPLICATES" | "CORRECTIONS" | "CHANGES" | "PRINT" | "IMPORT" | "ADD_MEMBER" | "BACKUP" | "LOGS" | "DORMITORIES" | "SETTINGS">("PENDING");
   const [stats, setStats] = useState({
     total: 0,
     verified: 0,
@@ -687,6 +687,7 @@ export default function AdminDashboardPage() {
           { id: "CHANGES", label: `ပြောင်းထားသူများ (${selfEdits.length})` },
           { id: "PRINT", label: "Print Book Export" },
           { id: "IMPORT", label: "Excel / CSV Import" },
+          { id: "ADD_MEMBER", label: "တစ်ဦးချင်း ထည့်သွင်းရန်" },
           { id: "BACKUP", label: "Backup / Restore" },
           { id: "DORMITORIES", label: `ကျောင်းဆောင် (${dormitories.length})` },
           { id: "LOGS", label: "Audit Logs" },
@@ -1030,10 +1031,16 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* Tab Content: ADD SINGLE MEMBER */}
+      {tab === "ADD_MEMBER" && (
+        <div className="space-y-4">
+          <AdminAddMember onAdded={() => loadDashboard()} />
+        </div>
+      )}
+
       {/* Tab Content: BATCH IMPORT */}
       {tab === "IMPORT" && (
         <div className="space-y-4">
-          <AdminAddMember onAdded={() => loadDashboard()} />
           <ExcelImport />
           <div className="rounded-2xl border border-stone-200 bg-white p-6">
           <div className="flex items-center gap-2">
