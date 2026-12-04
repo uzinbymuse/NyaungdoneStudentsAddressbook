@@ -73,8 +73,13 @@ export async function POST(req: NextRequest) {
     // is a stale default (e.g. ကမာရွတ်) and must not be stored. A member
     // resolved to MM from the OTHER box has no township either — their
     // typed city is kept as the city instead.
-    const township =
-      isDomestic && body.township ? normalizeMyanmarText(String(body.township)) : null;
+    // A literal "အခြား" is never a real township: the form resolves it
+    // to the typed name before sending. Anything still arriving as
+    // "အခြား" is a stale client, so treat it as missing (the required
+    // check below then rejects it) instead of storing the word itself.
+    const townshipRaw =
+      isDomestic && body.township ? normalizeMyanmarText(String(body.township)) : "";
+    const township = townshipRaw && townshipRaw !== "အခြား" ? townshipRaw : null;
 
     if (
       !fullName ||

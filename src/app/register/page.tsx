@@ -54,6 +54,7 @@ export default function RegisterPage() {
     countryOther: "",
     region: "ရန်ကုန်တိုင်းဒေသကြီး",
     township: "ကမာရွတ်",
+    townshipOther: "",
     city: "",
     wardOrVillage: "",
     currentRoleOrMonastery: "",
@@ -96,6 +97,7 @@ export default function RegisterPage() {
       ...prev,
       region: newRegion,
       township: nextTownships[0] || "",
+      townshipOther: "",
     }));
   }
 
@@ -107,6 +109,7 @@ export default function RegisterPage() {
         countryCode: code,
         region: "ရန်ကုန်တိုင်းဒေသကြီး",
         township: first,
+        townshipOther: "",
         city: "",
       }));
     } else {
@@ -115,6 +118,7 @@ export default function RegisterPage() {
         countryCode: code,
         region: "",
         township: "",
+        townshipOther: "",
       }));
     }
   }
@@ -144,6 +148,9 @@ export default function RegisterPage() {
     setLoading(true);
 
     const finalDorm = form.dormitory === DORMITORY_OTHER ? form.dormitoryOther : form.dormitory;
+    // "အခြား" township is stored as the typed name, never the word itself.
+    const finalTownship =
+      form.township === "အခြား" ? form.townshipOther.trim() : form.township;
 
     try {
       const res = await fetch("/api/register", {
@@ -154,6 +161,7 @@ export default function RegisterPage() {
           countryCode: resolvedCountryCode,
           countryOther: otherMatch && otherMatch.code !== "OTHER" ? "" : form.countryOther,
           dormitory: finalDorm || "",
+          township: finalTownship,
         }),
       });
       const data = await res.json();
@@ -304,6 +312,16 @@ export default function RegisterPage() {
                       </option>
                     ))}
                   </select>
+                  {form.township === "အခြား" && (
+                    <input
+                      type="text"
+                      required
+                      value={form.townshipOther}
+                      onChange={(e) => setForm({ ...form, townshipOther: e.target.value })}
+                      placeholder="မြို့နယ်/မြို့ အမည် ရေးပါ"
+                      className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base"
+                    />
+                  )}
                 </div>
               </div>
             ) : (

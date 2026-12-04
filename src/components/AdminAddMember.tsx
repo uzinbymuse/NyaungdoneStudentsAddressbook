@@ -32,6 +32,7 @@ const EMPTY_FORM = {
   countryOther: "",
   region: "ရန်ကုန်တိုင်းဒေသကြီး",
   township: "ကမာရွတ်",
+  townshipOther: "",
   city: "",
   wardOrVillage: "",
   currentMonastery: "",
@@ -83,7 +84,7 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
 
   function handleRegionChange(newRegion: string) {
     const nextTownships = MYANMAR_REGIONS[newRegion] || [];
-    setForm((prev) => ({ ...prev, region: newRegion, township: nextTownships[0] || "" }));
+    setForm((prev) => ({ ...prev, region: newRegion, township: nextTownships[0] || "", townshipOther: "" }));
   }
 
   function handleCountryChange(code: string) {
@@ -94,10 +95,11 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
         countryCode: code,
         region: "ရန်ကုန်တိုင်းဒေသကြီး",
         township: first,
+        townshipOther: "",
         city: "",
       }));
     } else {
-      setForm((prev) => ({ ...prev, countryCode: code, region: "", township: "" }));
+      setForm((prev) => ({ ...prev, countryCode: code, region: "", township: "", townshipOther: "" }));
     }
   }
 
@@ -116,6 +118,9 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
     }
 
     const finalDorm = form.dormitory === DORMITORY_OTHER ? form.dormitoryOther : form.dormitory;
+    // "အခြား" township is stored as the typed name, never the word itself.
+    const finalTownship =
+      form.township === "အခြား" ? form.townshipOther.trim() : form.township;
 
     setBusy(true);
     try {
@@ -132,7 +137,7 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
           countryCode: form.countryCode,
           countryOther: form.countryOther,
           region: form.region,
-          townshipOrCity: isDomestic ? form.township : form.city,
+          townshipOrCity: isDomestic ? finalTownship : form.city,
           wardOrVillage: form.wardOrVillage,
           currentMonastery: form.currentMonastery,
           currentRoleOrMonastery: form.currentRoleOrMonastery,
@@ -299,6 +304,16 @@ export default function AdminAddMember({ onAdded }: { onAdded?: () => void }) {
                     </option>
                   ))}
                 </select>
+                {form.township === "အခြား" && (
+                  <input
+                    type="text"
+                    required
+                    value={form.townshipOther}
+                    onChange={(e) => setForm({ ...form, townshipOther: e.target.value })}
+                    placeholder="မြို့နယ်/မြို့ အမည် ရေးပါ"
+                    className={`${inputCls} mt-2`}
+                  />
+                )}
               </div>
             </>
           ) : (

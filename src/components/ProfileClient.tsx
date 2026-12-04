@@ -39,6 +39,7 @@ export default function ProfileClient({
   const [editCountryOther, setEditCountryOther] = useState("");
   const [editRegion, setEditRegion] = useState("");
   const [editTownship, setEditTownship] = useState("");
+  const [editTownshipOther, setEditTownshipOther] = useState("");
   const [editCity, setEditCity] = useState("");
   const [editWard, setEditWard] = useState("");
   const [editMonastery, setEditMonastery] = useState("");
@@ -98,7 +99,19 @@ export default function ProfileClient({
     setEditCountryCode(profile.countryCode || "MM");
     setEditCountryOther(profile.countryCode === "OTHER" ? profile.countryName : "");
     setEditRegion(profile.region || "");
-    setEditTownship(profile.township || "");
+    // A stored township that is not in the region's list (typed before
+    // via "အခြား", or an old literal "အခြား") opens as "အခြား" with the
+    // stored name in the text box, so it is never lost or re-saved as
+    // the word itself.
+    const storedTownship = profile.township || "";
+    const townshipList = MYANMAR_REGIONS[profile.region || ""] || [];
+    if (storedTownship && !townshipList.includes(storedTownship)) {
+      setEditTownship("အခြား");
+      setEditTownshipOther(storedTownship);
+    } else {
+      setEditTownship(storedTownship);
+      setEditTownshipOther("");
+    }
     setEditCity(profile.city || "");
     setEditWard(profile.wardOrVillage || "");
     setEditMonastery(profile.currentMonastery || "");
@@ -114,11 +127,13 @@ export default function ProfileClient({
       setEditCountryCode(code);
       setEditRegion("ရန်ကုန်တိုင်းဒေသကြီး");
       setEditTownship(first);
+      setEditTownshipOther("");
       setEditCity("");
     } else {
       setEditCountryCode(code);
       setEditRegion("");
       setEditTownship("");
+      setEditTownshipOther("");
     }
   }
 
@@ -126,12 +141,16 @@ export default function ProfileClient({
     const nextTownships = MYANMAR_REGIONS[newRegion] || [];
     setEditRegion(newRegion);
     setEditTownship(nextTownships[0] || "");
+    setEditTownshipOther("");
   }
 
   async function submitSelfEdit(e: React.FormEvent) {
     e.preventDefault();
     setEditError("");
     setEditSuccess("");
+    // "အခြား" township is stored as the typed name, never the word itself.
+    const finalTownship =
+      editTownship === "အခြား" ? editTownshipOther.trim() : editTownship;
     setEditSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -149,7 +168,7 @@ export default function ProfileClient({
             countryCode: editCountryCode,
             countryOther: editCountryOther,
             region: editRegion,
-            township: editTownship,
+            township: finalTownship,
             city: editCity,
             wardOrVillage: editWard,
             currentMonastery: editMonastery,
@@ -560,6 +579,16 @@ export default function ProfileClient({
                     </option>
                   ))}
                 </select>
+                {editTownship === "အခြား" && (
+                  <input
+                    type="text"
+                    required
+                    value={editTownshipOther}
+                    onChange={(e) => setEditTownshipOther(e.target.value)}
+                    placeholder="မြို့နယ်/မြို့ အမည် ရေးပါ"
+                    className="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                )}
               </label>
             </>
           ) : (

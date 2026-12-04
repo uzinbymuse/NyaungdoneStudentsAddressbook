@@ -124,6 +124,15 @@ export async function PATCH(req: NextRequest) {
     }
     const isDomestic = countryCode === "MM";
     const region = normOrNull(f.region);
+    // A literal "အခြား" is never a real township: the form resolves it
+    // to the typed name before sending. Reject a stray "အခြား" instead
+    // of wiping the stored township.
+    if (isDomestic && normOrNull(f.township) === "အခြား") {
+      return NextResponse.json(
+        { error: "မြို့နယ်/မြို့ 'အခြား' ကို ရွေးထားလျှင် အမည်ကို ရေးပေးပါ။" },
+        { status: 400 }
+      );
+    }
     const township = isDomestic ? normOrNull(f.township) : null;
     // A member resolved to MM from the OTHER box has no township — their
     // typed city is kept as the city instead of being dropped.

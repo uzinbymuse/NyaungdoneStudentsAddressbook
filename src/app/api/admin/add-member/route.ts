@@ -87,11 +87,15 @@ export async function POST(req: NextRequest) {
   const isDomestic = countryCode === "MM";
   // Domestic users pick a township (stored as the city too). Foreign
   // users have no township; an OTHER->MM member keeps the typed city.
+  // A literal "အခြား" is never a real township/city: the form resolves
+  // it to the typed name before sending. Treat a stray "အခြား" as
+  // missing so the must-fill check below rejects it instead of storing
+  // the word itself.
   const township =
-    isDomestic && str("countryCode").trim() === "MM" && townshipOrCity
+    isDomestic && str("countryCode").trim() === "MM" && townshipOrCity && townshipOrCity !== "အခြား"
       ? townshipOrCity
       : null;
-  const city = townshipOrCity;
+  const city = townshipOrCity === "အခြား" ? "" : townshipOrCity;
 
   // Must-fill check — the register form's must-fill section (minus the
   // password, which the auto PIN replaces).
