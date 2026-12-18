@@ -9,9 +9,10 @@ import { dedupeAddressParts } from "./myanmar-utils";
 
 export interface BookEntryLines {
   name: string;
-  // "(birthplace) (dormitory) · current monastery" — flows on the
-  // same line as the name and wraps with the page width.
+  // "(birthplace) (dormitory)" — flows on the same line as the name
+  // and wraps with the page width.
   detailLine: string;
+  monasteryLine: string;
   addressLine: string;
   phone: string | null;
 }
@@ -36,26 +37,26 @@ interface ProfileLike {
 
 // The display lines of one book entry, shared by the print page and
 // the Word file so they can never drift apart. Format settled with
-// the admin 2026-12-19 — three lines; degree, batch year, role and
-// ND-code left out, but the current monastery name and full address
-// must be in:
-//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်) · လက်ရှိကျောင်းတိုက်
-//   တိုင်း/ပြည်နယ်၊ မြို့နယ်၊ ရွာ/ရပ်ကွက်
-//   ဖုန်း: 09...
+// the admin 2026-12-19 — exactly three lines; degree, batch year,
+// role and ND-code left out, current monastery on its own line,
+// address and phone sharing the third line:
+//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်)
+//   လက်ရှိကျောင်းတိုက်
+//   တိုင်း/ပြည်နယ်၊ မြို့နယ်၊ ရွာ/ရပ်ကွက်၊ ဖုန်း: 09...
 export function buildEntryLines(p: ProfileLike, phone: string | null): BookEntryLines {
-  const parens = [
+  const detailLine = [
     p.birthplace ? `(${p.birthplace})` : null,
     p.dormitory && p.dormitory !== "မသတ်မှတ်" ? `(${p.dormitory})` : null,
   ]
     .filter(Boolean)
     .join(" ");
-  const detailLine = dedupeAddressParts([parens || null, p.currentMonastery]).join(" · ");
+  const monasteryLine = p.currentMonastery?.trim() ?? "";
   const addressLine = dedupeAddressParts(
     p.isDomestic
       ? [p.region, p.township, p.city, p.showWardPrint ? p.wardOrVillage : null]
       : [p.countryName, p.region, p.city, p.showWardPrint ? p.wardOrVillage : null]
   ).join("၊ ");
-  return { name: p.fullName, detailLine, addressLine, phone };
+  return { name: p.fullName, detailLine, monasteryLine, addressLine, phone };
 }
 
 // Group consecutive items (already sorted) under a heading — region
@@ -179,8 +180,16 @@ function entryParagraphs(e: BookEntryLines): string[] {
       (e.detailLine ? run(` ${e.detailLine}`) : ""),
     opts: {},
   });
-  if (e.addressLine) lines.push({ xml: run(e.addressLine), opts: {} });
-  if (e.phone) lines.push({ xml: run(`ဖုန်း: ${e.phone}`, { sizePt: 11.5, bold: true }), opts: {} });
+  if (e.monasteryLine) lines.push({ xml: run(e.monasteryLine), opts: {} });
+  if (e.addressLine || e.phone) {
+    lines.push({
+      xml:
+        (e.addressLine ? run(e.addressLine) : "") +
+        (e.addressLine && e.phone ? run("၊ ") : "") +
+        (e.phone ? run(`ဖုန်း: ${e.phone}`, { sizePt: 11.5, bold: true }) : ""),
+      opts: {},
+    });
+  }
 
   return lines.map((l, i) => {
     const last = i === lines.length - 1;

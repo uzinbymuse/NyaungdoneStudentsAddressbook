@@ -44,10 +44,16 @@ function Entry({ p }: { p: PrintProfile }) {
         - <span className="text-[12pt] font-bold">{e.name}</span>
         {e.detailLine ? ` ${e.detailLine}` : ""}
       </div>
-      {e.addressLine && <div className="text-[11pt] leading-[1.75]">{e.addressLine}</div>}
-      {e.phone && (
-        <div className="text-[11.5pt] font-semibold leading-[1.75]">
-          ဖုန်း: <span className="latin-nums">{e.phone}</span>
+      {e.monasteryLine && <div className="text-[11pt] leading-[1.75]">{e.monasteryLine}</div>}
+      {(e.addressLine || e.phone) && (
+        <div className="text-[11pt] leading-[1.75]">
+          {e.addressLine}
+          {e.addressLine && e.phone ? "၊ " : ""}
+          {e.phone && (
+            <span className="text-[11.5pt] font-semibold">
+              ဖုန်း: <span className="latin-nums">{e.phone}</span>
+            </span>
+          )}
         </div>
       )}
     </div>
