@@ -8,10 +8,10 @@ import { dedupeAddressParts } from "./myanmar-utils";
 // xlsx-mini instead of adding a dependency.
 
 export interface BookEntryLines {
-  code: string;
   name: string;
-  meta: string;
-  monasteryLine: string;
+  // "(birthplace) (dormitory) · current monastery" — flows on the
+  // same line as the name and wraps with the page width.
+  detailLine: string;
   addressLine: string;
   phone: string | null;
 }
@@ -34,27 +34,27 @@ interface ProfileLike {
   isDomestic: boolean;
 }
 
-// The five display lines of one book entry, shared by the print page
-// and the Word file so they can never drift apart.
+// The display lines of one book entry, shared by the print page and
+// the Word file so they can never drift apart. Format chosen by the
+// admin 2026-12-19 (degree, batch year and role deliberately left
+// out):
+//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်) · လက်ရှိကျောင်းတိုက်
+//   တိုင်း/ပြည်နယ်၊ မြို့နယ်၊ ရွာ/ရပ်ကွက်
+//   ဖုန်း: 09...
 export function buildEntryLines(p: ProfileLike, phone: string | null): BookEntryLines {
-  const meta = dedupeAddressParts([
-    p.degreeName,
-    p.birthplace ? `မွေးဇာတိ: ${p.birthplace}` : null,
-    p.batchYearDisplay && p.batchYearDisplay !== "မသတ်မှတ်"
-      ? `ကျောင်းရောက်နှစ် ${p.batchYearDisplay}`
-      : null,
-  ]).join(" · ");
-  const monasteryLine = dedupeAddressParts([
-    p.dormitory !== "မသတ်မှတ်" ? p.dormitory : null,
-    p.currentMonastery,
-    p.currentRoleOrMonastery,
-  ]).join(" · ");
+  const parens = [
+    p.birthplace ? `(${p.birthplace})` : null,
+    p.dormitory && p.dormitory !== "မသတ်မှတ်" ? `(${p.dormitory})` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const detailLine = dedupeAddressParts([parens || null, p.currentMonastery]).join(" · ");
   const addressLine = dedupeAddressParts(
     p.isDomestic
       ? [p.region, p.township, p.city, p.showWardPrint ? p.wardOrVillage : null]
       : [p.countryName, p.region, p.city, p.showWardPrint ? p.wardOrVillage : null]
   ).join("၊ ");
-  return { code: p.alumniCode, name: p.fullName, meta, monasteryLine, addressLine, phone };
+  return { name: p.fullName, detailLine, addressLine, phone };
 }
 
 // Group consecutive items (already sorted) under a heading — region
@@ -172,11 +172,12 @@ function logoParagraph(png: Buffer): string {
 function entryParagraphs(e: BookEntryLines): string[] {
   const lines: { xml: string; opts: ParaOpts }[] = [];
   lines.push({
-    xml: run(`[${e.code}] `, { sizePt: 9.5, color: "78716C" }) + run(e.name, { sizePt: 12.5, bold: true }),
-    opts: { lineMultiple: 1.6 },
+    xml:
+      run("- ") +
+      run(e.name, { sizePt: 12, bold: true }) +
+      (e.detailLine ? run(` ${e.detailLine}`) : ""),
+    opts: {},
   });
-  if (e.meta) lines.push({ xml: run(e.meta, { sizePt: 10.5, color: "57534E" }), opts: { lineMultiple: 1.7 } });
-  if (e.monasteryLine) lines.push({ xml: run(e.monasteryLine), opts: {} });
   if (e.addressLine) lines.push({ xml: run(e.addressLine), opts: {} });
   if (e.phone) lines.push({ xml: run(`ဖုန်း: ${e.phone}`, { sizePt: 11.5, bold: true }), opts: {} });
 

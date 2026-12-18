@@ -40,11 +40,10 @@ function Entry({ p }: { p: PrintProfile }) {
   const e = buildEntryLines(p, p.showPhonePrint ? decryptField(p.phonePrimaryEnc) : null);
   return (
     <div className="break-inside-avoid border-b border-stone-300 py-[5pt]">
-      <div className="text-[12.5pt] font-bold leading-[1.6]">
-        <span className="text-[9.5pt] font-normal text-stone-500">[{e.code}]</span> {e.name}
+      <div className="text-[11pt] leading-[1.75]">
+        - <span className="text-[12pt] font-bold">{e.name}</span>
+        {e.detailLine ? ` ${e.detailLine}` : ""}
       </div>
-      {e.meta && <div className="text-[10.5pt] leading-[1.7] text-stone-600">{e.meta}</div>}
-      {e.monasteryLine && <div className="text-[11pt] leading-[1.75]">{e.monasteryLine}</div>}
       {e.addressLine && <div className="text-[11pt] leading-[1.75]">{e.addressLine}</div>}
       {e.phone && (
         <div className="text-[11.5pt] font-semibold leading-[1.75]">
