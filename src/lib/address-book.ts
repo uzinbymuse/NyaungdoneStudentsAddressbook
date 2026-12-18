@@ -342,7 +342,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
       : "") +
     `</Relationships>`;
 
-  const files = [
+  const files: Array<{ path: string; data: Buffer }> = [
     { path: "[Content_Types].xml", data: Buffer.from(contentTypes, "utf8") },
     { path: "_rels/.rels", data: Buffer.from(rootRels, "utf8") },
     { path: "word/document.xml", data: Buffer.from(documentXml, "utf8") },
