@@ -9,8 +9,8 @@ import { dedupeAddressParts } from "./myanmar-utils";
 
 export interface BookEntryLines {
   name: string;
-  // "(birthplace) (dormitory) · current monastery" — flows on the
-  // same line as the name and wraps with the page width.
+  // "(birthplace) (dormitory)" — flows on the same line as the name
+  // and wraps with the page width.
   detailLine: string;
   addressLine: string;
   phone: string | null;
@@ -36,19 +36,19 @@ interface ProfileLike {
 
 // The display lines of one book entry, shared by the print page and
 // the Word file so they can never drift apart. Format chosen by the
-// admin 2026-12-19 (degree, batch year and role deliberately left
-// out):
-//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်) · လက်ရှိကျောင်းတိုက်
+// admin 2026-12-19 — only name / birthplace / dormitory / address /
+// phone, three lines (degree, batch year, current monastery and
+// role deliberately left out):
+//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်)
 //   တိုင်း/ပြည်နယ်၊ မြို့နယ်၊ ရွာ/ရပ်ကွက်
 //   ဖုန်း: 09...
 export function buildEntryLines(p: ProfileLike, phone: string | null): BookEntryLines {
-  const parens = [
+  const detailLine = [
     p.birthplace ? `(${p.birthplace})` : null,
     p.dormitory && p.dormitory !== "မသတ်မှတ်" ? `(${p.dormitory})` : null,
   ]
     .filter(Boolean)
     .join(" ");
-  const detailLine = dedupeAddressParts([parens || null, p.currentMonastery]).join(" · ");
   const addressLine = dedupeAddressParts(
     p.isDomestic
       ? [p.region, p.township, p.city, p.showWardPrint ? p.wardOrVillage : null]
