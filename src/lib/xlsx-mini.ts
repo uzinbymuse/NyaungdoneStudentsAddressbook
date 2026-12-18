@@ -110,7 +110,7 @@ interface ZipEntry {
   data: Buffer;
 }
 
-function zipStore(files: Array<{ path: string; data: Buffer }>): Buffer {
+export function zipStore(files: Array<{ path: string; data: Buffer }>): Buffer {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
