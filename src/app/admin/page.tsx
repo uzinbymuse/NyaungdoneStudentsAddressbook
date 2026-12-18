@@ -996,6 +996,13 @@ export default function AdminDashboardPage() {
               >
                 <Printer className="h-4 w-4" /> Print-Ready PDF View ဖွင့်ရန်
               </Link>
+              <a
+                href="/api/admin/print-docx"
+                download
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-800 bg-white px-4 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-50"
+              >
+                <Download className="h-4 w-4" /> Word (.docx) Download
+              </a>
             </div>
 
             <div className="mt-6 border-t border-stone-200 pt-5">
