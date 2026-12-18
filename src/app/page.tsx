@@ -27,7 +27,10 @@ const getCachedHomeStats = unstable_cache(
     return { verified, domestic, international };
   },
   ["home-verified-stats"],
-  { revalidate: 60 }
+  // 1 hour: the 5-minute UptimeRobot ping must not wake Neon on every
+  // hit — the free tier is only 100 CU-hours/month and a 60s cache
+  // kept the DB awake 24/7 (~6 CU-hours/day, exhausted in ~17 days).
+  { revalidate: 3600 }
 );
 
 async function HomeStats() {
