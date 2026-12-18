@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Clock, Edit3, KeyRound } from "lucide-react";
-import { dedupeAddressParts, toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
+import { toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
+import { buildEntryLines } from "@/lib/book-entry";
 import { COUNTRIES, MYANMAR_REGIONS } from "@/lib/mimu-locations";
 import type { ProfileData } from "@/lib/profile-data";
 
@@ -340,40 +341,43 @@ export default function ProfileClient({
           <h2 className="text-lg font-bold">Print စာအုပ်တွင် ပါဝင်မည့် နမူနာပုံစံ (Print Proof)</h2>
         </div>
         {bookConsent ? (
-          <div className="mt-3 rounded-xl border border-amber-200 bg-white p-4 text-sm text-stone-800">
-            <p className="font-bold">
-              [{profile.alumniCode}] {profile.fullName}
-              {profile.degreeName ? ` (${profile.degreeName})` : ""}
-              {profile.birthplace ? ` · မွေးဇာတိ: ${profile.birthplace}` : ""}
-              {profile.batchYearDisplay && profile.batchYearDisplay !== "မသတ်မှတ်"
-                ? ` — ${profile.batchYearDisplay}`
-                : ""}
-            </p>
-            <p className="mt-1">
-              {dedupeAddressParts([
-                profile.dormitory !== "မသတ်မှတ်" ? profile.dormitory : null,
-                profile.currentMonastery,
-                profile.currentRoleOrMonastery,
-              ]).join(" · ")}
-            </p>
-            <p className="mt-1">
-              {dedupeAddressParts([
-                profile.isDomestic ? null : profile.countryName,
-                profile.region,
-                profile.township,
-                profile.city,
-                profile.showWardPrint ? profile.wardOrVillage : null,
-              ]).join("၊ ")}
-            </p>
-            <p className="mt-1 text-stone-600">
-              ဖုန်း:{" "}
-              {profile.showPhonePrint ? (
-                <span className="latin-nums">{profile.phonePrimary}</span>
-              ) : (
-                "(စာအုပ်တွင် မထည့်ပါ)"
-              )}
-            </p>
-          </div>
+          <>
+            {/* Exactly the three lines that will be printed — same
+                builder as the print page and the Word file. */}
+            <div className="mt-3 rounded-xl border border-amber-200 bg-white p-4 text-[11pt] leading-[1.75] text-stone-800">
+              {(() => {
+                const e = buildEntryLines(
+                  profile,
+                  profile.showPhonePrint ? profile.phonePrimary ?? null : null
+                );
+                return (
+                  <>
+                    <p>
+                      - <span className="text-[12pt] font-bold">{e.name}</span>
+                      {e.detailLine ? ` ${e.detailLine}` : ""}
+                    </p>
+                    {e.monasteryLine && <p>{e.monasteryLine}</p>}
+                    {(e.addressLine || e.phone) && (
+                      <p>
+                        {e.addressLine}
+                        {e.addressLine && e.phone ? "၊ " : ""}
+                        {e.phone && (
+                          <span className="text-[11.5pt] font-semibold">
+                            ဖုန်း: <span className="latin-nums">{e.phone}</span>
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+            {!profile.showPhonePrint && (
+              <p className="mt-2 text-sm text-stone-600">
+                (ဖုန်းနံပါတ်ကို စာအုပ်တွင် မထည့်ရန် ရွေးထားသည့်အတွက် အထက်ပါ ပုံစံတွင် မပါပါ။)
+              </p>
+            )}
+          </>
         ) : (
           <p className="mt-2 text-sm text-stone-600">
             လက်ရှိတွင် Print စာအုပ်၌ ပါဝင်ရန် ရွေးချယ်ထားခြင်း မရှိသေးပါ (Web စာရင်းတွင်သာ ပါဝင်ပါမည်)။

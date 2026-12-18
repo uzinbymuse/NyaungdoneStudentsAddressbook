@@ -1,63 +1,15 @@
 import { zipStore } from "./xlsx-mini";
-import { dedupeAddressParts } from "./myanmar-utils";
+import type { BookEntryLines } from "./book-entry";
+
+export { buildEntryLines } from "./book-entry";
+export type { BookEntryLines } from "./book-entry";
 
 // Shared address-book layout data + a zero-dependency .docx writer so
 // the admin can download an editable Word file of the B6 pocket book
 // (same people, same order, same fields as the print page). A .docx
 // is a ZIP of XML parts; we reuse the stored-ZIP writer from
-// xlsx-mini instead of adding a dependency.
-
-export interface BookEntryLines {
-  name: string;
-  // "(birthplace) (dormitory)" — flows on the same line as the name
-  // and wraps with the page width.
-  detailLine: string;
-  monasteryLine: string;
-  addressLine: string;
-  phone: string | null;
-}
-
-interface ProfileLike {
-  alumniCode: string;
-  fullName: string;
-  degreeName: string | null;
-  birthplace: string;
-  batchYearDisplay: string;
-  dormitory: string;
-  currentMonastery: string | null;
-  currentRoleOrMonastery: string;
-  region: string | null;
-  township: string | null;
-  city: string;
-  countryName: string;
-  wardOrVillage: string | null;
-  showWardPrint: boolean;
-  isDomestic: boolean;
-}
-
-// The display lines of one book entry, shared by the print page and
-// the Word file so they can never drift apart. Format settled with
-// the admin 2026-12-19 — exactly three lines; degree, batch year,
-// role and ND-code left out, current monastery on its own line,
-// address and phone sharing the third line:
-//   - အမည် (မွေးဇာတိ) (ကျောင်းဆောင်)
-//   လက်ရှိကျောင်းတိုက်
-//   တိုင်း/ပြည်နယ်၊ မြို့နယ်၊ ရွာ/ရပ်ကွက်၊ ဖုန်း: 09...
-export function buildEntryLines(p: ProfileLike, phone: string | null): BookEntryLines {
-  const detailLine = [
-    p.birthplace ? `(${p.birthplace})` : null,
-    p.dormitory && p.dormitory !== "မသတ်မှတ်" ? `(${p.dormitory})` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const monasteryLine = p.currentMonastery?.trim() ?? "";
-  const addressLine = dedupeAddressParts(
-    p.isDomestic
-      ? [p.region, p.township, p.city, p.showWardPrint ? p.wardOrVillage : null]
-      : [p.countryName, p.region, p.city, p.showWardPrint ? p.wardOrVillage : null]
-  ).join("၊ ");
-  return { name: p.fullName, detailLine, monasteryLine, addressLine, phone };
-}
+// xlsx-mini instead of adding a dependency. Entry lines themselves
+// live in book-entry.ts (pure, also used by the member Print Proof).
 
 // Group consecutive items (already sorted) under a heading — region
 // for domestic, country for international.
