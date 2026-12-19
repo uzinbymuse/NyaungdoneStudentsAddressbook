@@ -21,6 +21,17 @@ const PRINT_CSS = `
 @page {
   size: 125mm 176mm;
   margin: 11mm 12mm 13mm 12mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
+    font-size: 9pt;
+    color: #78716c;
+  }
+}
+/* Running head by page parity, like a bound book: even (left/verso)
+   pages carry the jubilee line at the left, odd (right/recto)
+   pages carry the alumni line at the right. */
+@page :left {
   @top-left {
     content: "ပတ္တမြားရတုအထိမ်းအအမှတ်";
     font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
@@ -29,6 +40,8 @@ const PRINT_CSS = `
     vertical-align: bottom;
     padding-bottom: 3mm;
   }
+}
+@page :right {
   @top-right {
     content: "ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ";
     font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
@@ -36,12 +49,6 @@ const PRINT_CSS = `
     color: #78716c;
     vertical-align: bottom;
     padding-bottom: 3mm;
-  }
-  @bottom-center {
-    content: counter(page);
-    font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
-    font-size: 9pt;
-    color: #78716c;
   }
 }
 @page :first {
