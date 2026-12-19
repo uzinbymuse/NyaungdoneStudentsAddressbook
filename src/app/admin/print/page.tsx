@@ -104,6 +104,18 @@ export default async function AdminPrintBookPage() {
     <div className="print-book mx-auto w-[125mm] max-w-full bg-white px-6 py-8 text-stone-900 print:p-0">
       <style>{PRINT_CSS}</style>
 
+      {/* Watermark like the webapp's: faint centered logo. Fixed
+          positioning repeats it on every printed page. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed left-1/2 top-1/2 z-0 w-[78mm] max-w-[80vw] -translate-x-1/2 -translate-y-1/2 select-none opacity-[0.06]"
+        style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+      />
+
+      <div className="relative z-10">
       <div className="no-print mb-6 border-b border-stone-200 pb-4">
         <h1 className="text-lg font-bold">အိတ်ဆောင် လိပ်စာစာအုပ် (B6 — 125 × 176 mm)</h1>
         <p className="mt-1 text-xs leading-relaxed text-stone-500">
@@ -155,6 +167,7 @@ export default async function AdminPrintBookPage() {
       {/* Part 2: International */}
       <SectionDivider title="အပိုင်း (၂) — ပြည်ပ" count={international.length} />
       <EntryGroups groups={internationalGroups} />
+      </div>
     </div>
   );
 }

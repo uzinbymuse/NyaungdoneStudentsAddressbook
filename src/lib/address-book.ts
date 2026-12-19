@@ -238,8 +238,11 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
 
   // B6 trim 125 × 176 mm; margins match the print page
   // (top 11mm, sides 12mm, bottom 13mm). Twips: 1mm ≈ 56.69.
+  // titlePg: cover gets no header/footer, so the watermark and page
+  // number start from the second page.
   const sectPr =
     `<w:sectPr>` +
+    (input.logoPng ? `<w:headerReference w:type="default" r:id="rIdHeader"/>` : "") +
     `<w:footerReference w:type="default" r:id="rIdFooter"/>` +
     `<w:pgSz w:w="7087" w:h="9979"/>` +
     `<w:pgMar w:top="624" w:right="680" w:bottom="737" w:left="680" w:header="340" w:footer="340" w:gutter="0"/>` +
@@ -278,6 +281,35 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<w:fldChar w:fldCharType="end"/></w:r>` +
     `</w:p></w:ftr>`;
 
+  // Watermark header, like the webapp's faint centered logo: a VML
+  // picture shape behind the text, centered on the page, washed out
+  // with Word's gain/blacklevel preset.
+  let headerXml = "";
+  if (input.logoPng) {
+    const widthPt = Math.round(78 * 2.83465); // 78mm
+    let heightPt = widthPt;
+    const png = input.logoPng;
+    if (png.length > 24 && png.toString("ascii", 1, 4) === "PNG") {
+      const w = png.readUInt32BE(16);
+      const h = png.readUInt32BE(20);
+      if (w > 0 && h > 0) heightPt = Math.round((widthPt * h) / w);
+    }
+    headerXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+      `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
+      `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
+      `xmlns:v="urn:schemas-microsoft-com:vml" ` +
+      `xmlns:o="urn:schemas-microsoft-com:office:office">` +
+      `<w:p><w:r><w:pict>` +
+      `<v:shape id="Watermark" o:spid="_x0000_s2049" type="#_x0000_t75" ` +
+      `style="position:absolute;left:0;top:0;width:${widthPt}pt;height:${heightPt}pt;` +
+      `z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;` +
+      `mso-position-vertical:center;mso-position-vertical-relative:margin">` +
+      `<v:imagedata r:id="rIdWatermark" o:title="logo" gain="19661f" blacklevel="22938f"/>` +
+      `</v:shape>` +
+      `</w:pict></w:r></w:p></w:hdr>`;
+  }
+
   const contentTypes =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
@@ -287,6 +319,9 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
     `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
     `<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>` +
+    (input.logoPng
+      ? `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`
+      : "") +
     `</Types>`;
 
   const rootRels =
@@ -301,8 +336,15 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
     `<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>` +
     (input.logoPng
-      ? `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`
+      ? `<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>` +
+        `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`
       : "") +
+    `</Relationships>`;
+
+  const headerRels =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rIdWatermark" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>` +
     `</Relationships>`;
 
   const files: Array<{ path: string; data: Buffer }> = [
@@ -313,7 +355,11 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     { path: "word/footer1.xml", data: Buffer.from(footerXml, "utf8") },
     { path: "word/_rels/document.xml.rels", data: Buffer.from(docRels, "utf8") },
   ];
-  if (input.logoPng) files.push({ path: "word/media/logo.png", data: input.logoPng });
+  if (input.logoPng) {
+    files.push({ path: "word/media/logo.png", data: input.logoPng });
+    files.push({ path: "word/header1.xml", data: Buffer.from(headerXml, "utf8") });
+    files.push({ path: "word/_rels/header1.xml.rels", data: Buffer.from(headerRels, "utf8") });
+  }
 
   return zipStore(files);
 }
