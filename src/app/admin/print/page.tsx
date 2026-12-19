@@ -21,6 +21,22 @@ const PRINT_CSS = `
 @page {
   size: 125mm 176mm;
   margin: 11mm 12mm 13mm 12mm;
+  @top-left {
+    content: "ပတ္တမြားရတုအထိမ်းအအမှတ်";
+    font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
+    font-size: 9pt;
+    color: #78716c;
+    vertical-align: bottom;
+    padding-bottom: 3mm;
+  }
+  @top-right {
+    content: "ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ";
+    font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
+    font-size: 9pt;
+    color: #78716c;
+    vertical-align: bottom;
+    padding-bottom: 3mm;
+  }
   @bottom-center {
     content: counter(page);
     font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
@@ -29,6 +45,8 @@ const PRINT_CSS = `
   }
 }
 @page :first {
+  @top-left { content: none; }
+  @top-right { content: none; }
   @bottom-center { content: none; }
 }
 @media print {

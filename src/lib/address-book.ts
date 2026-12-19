@@ -242,7 +242,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
   // number start from the second page.
   const sectPr =
     `<w:sectPr>` +
-    (input.logoPng ? `<w:headerReference w:type="default" r:id="rIdHeader"/>` : "") +
+    `<w:headerReference w:type="default" r:id="rIdHeader"/>` +
     `<w:footerReference w:type="default" r:id="rIdFooter"/>` +
     `<w:pgSz w:w="7087" w:h="9979"/>` +
     `<w:pgMar w:top="624" w:right="680" w:bottom="737" w:left="680" w:header="340" w:footer="340" w:gutter="0"/>` +
@@ -281,10 +281,12 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<w:fldChar w:fldCharType="end"/></w:r>` +
     `</w:p></w:ftr>`;
 
-  // Watermark header, like the webapp's faint centered logo: a VML
-  // picture shape behind the text, centered on the page, washed out
-  // with Word's gain/blacklevel preset.
-  let headerXml = "";
+  // Running head + watermark header. Left: ပတ္တမြားရတုအထိမ်းအအမှတ်,
+  // right: ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ (right tab stop at the
+  // 101mm content width = 5726 twips). The watermark is a VML
+  // picture shape behind the text, centered, washed out with Word's
+  // gain/blacklevel preset — only when the logo is available.
+  let watermarkPict = "";
   if (input.logoPng) {
     const widthPt = Math.round(78 * 2.83465); // 78mm
     let heightPt = widthPt;
@@ -294,12 +296,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
       const h = png.readUInt32BE(20);
       if (w > 0 && h > 0) heightPt = Math.round((widthPt * h) / w);
     }
-    headerXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
-      `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
-      `xmlns:v="urn:schemas-microsoft-com:vml" ` +
-      `xmlns:o="urn:schemas-microsoft-com:office:office">` +
+    watermarkPict =
       `<w:p><w:r><w:pict>` +
       `<v:shape id="Watermark" o:spid="_x0000_s2049" type="#_x0000_t75" ` +
       `style="position:absolute;left:0;top:0;width:${widthPt}pt;height:${heightPt}pt;` +
@@ -307,8 +304,25 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
       `mso-position-vertical:center;mso-position-vertical-relative:margin">` +
       `<v:imagedata r:id="rIdWatermark" o:title="logo" gain="19661f" blacklevel="22938f"/>` +
       `</v:shape>` +
-      `</w:pict></w:r></w:p></w:hdr>`;
+      `</w:pict></w:r></w:p>`;
   }
+  const headerRun = (text: string) =>
+    `<w:r><w:rPr><w:color w:val="78716C"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>` +
+    `<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+  const headerXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+    `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
+    `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
+    `xmlns:v="urn:schemas-microsoft-com:vml" ` +
+    `xmlns:o="urn:schemas-microsoft-com:office:office">` +
+    `<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="5726"/></w:tabs>` +
+    `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>` +
+    headerRun("ပတ္တမြားရတုအထိမ်းအအမှတ်") +
+    `<w:r><w:tab/></w:r>` +
+    headerRun("ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ") +
+    `</w:p>` +
+    watermarkPict +
+    `</w:hdr>`;
 
   const contentTypes =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
@@ -319,9 +333,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
     `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
     `<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>` +
-    (input.logoPng
-      ? `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`
-      : "") +
+    `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>` +
     `</Types>`;
 
   const rootRels =
@@ -335,9 +347,9 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     `<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
     `<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>` +
+    `<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>` +
     (input.logoPng
-      ? `<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>` +
-        `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`
+      ? `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`
       : "") +
     `</Relationships>`;
 
@@ -353,11 +365,11 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     { path: "word/document.xml", data: Buffer.from(documentXml, "utf8") },
     { path: "word/styles.xml", data: Buffer.from(stylesXml, "utf8") },
     { path: "word/footer1.xml", data: Buffer.from(footerXml, "utf8") },
+    { path: "word/header1.xml", data: Buffer.from(headerXml, "utf8") },
     { path: "word/_rels/document.xml.rels", data: Buffer.from(docRels, "utf8") },
   ];
   if (input.logoPng) {
     files.push({ path: "word/media/logo.png", data: input.logoPng });
-    files.push({ path: "word/header1.xml", data: Buffer.from(headerXml, "utf8") });
     files.push({ path: "word/_rels/header1.xml.rels", data: Buffer.from(headerRels, "utf8") });
   }
 
