@@ -125,6 +125,10 @@ export async function POST(req: NextRequest) {
 
   // Encrypted file: decrypt with the admin password from when the
   // backup was made (NOT necessarily the current password).
+  // Automated daily backups are encrypted with BACKUP_TOKEN instead —
+  // if the typed password does not open the file, retry with the token
+  // server-side (this route already requires an admin session), so the
+  // admin restores auto backups with the usual password field.
   let encrypted = false;
   if (isEncryptedBackup(parsed)) {
     encrypted = true;
@@ -132,10 +136,22 @@ export async function POST(req: NextRequest) {
     try {
       parsed = JSON.parse(decryptBackupFile(parsed, adminPassword));
     } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : "Backup ဖိုင် ဖွင့်မရပါ။" },
-        { status: 400 }
-      );
+      const autoToken = process.env.BACKUP_TOKEN || "";
+      let opened = false;
+      if (autoToken.length >= 32 && autoToken !== adminPassword) {
+        try {
+          parsed = JSON.parse(decryptBackupFile(parsed, autoToken));
+          opened = true;
+        } catch {
+          // fall through to the original error below
+        }
+      }
+      if (!opened) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Backup ဖိုင် ဖွင့်မရပါ။" },
+          { status: 400 }
+        );
+      }
     }
   }
 
