@@ -209,6 +209,15 @@ function reqStr(row: Record<string, unknown>, field: string, where: string): str
   return v;
 }
 
+// For profile fields the register/admin forms legitimately store as ""
+// (batch year, dormitory, role, city) — an empty string is valid data,
+// only a missing/non-string value is an error.
+function strAllowEmpty(row: Record<string, unknown>, field: string, where: string): string {
+  const v = row[field];
+  if (typeof v !== "string") fail(`${where}: ${field} ပျောက်နေသည် သို့မဟုတ် မမှန်ပါ။`);
+  return v;
+}
+
 function optStr(row: Record<string, unknown>, field: string, where: string): string | null {
   const v = row[field];
   if (v === null || v === undefined) return null;
@@ -357,12 +366,12 @@ export function validateBackupData(value: unknown): { data: BackupData; issues: 
       birthplace: optStr(row, "birthplace", where) ?? "",
       degreeName: optStr(row, "degreeName", where),
       batchYearMm: optNum(row, "batchYearMm", where),
-      batchYearDisplay: reqStr(row, "batchYearDisplay", where),
+      batchYearDisplay: strAllowEmpty(row, "batchYearDisplay", where),
       batchYearApprox: reqBool(row, "batchYearApprox", where),
       university: reqStr(row, "university", where),
-      dormitory: reqStr(row, "dormitory", where),
+      dormitory: strAllowEmpty(row, "dormitory", where),
       stayPeriod: optStr(row, "stayPeriod", where),
-      currentRoleOrMonastery: reqStr(row, "currentRoleOrMonastery", where),
+      currentRoleOrMonastery: strAllowEmpty(row, "currentRoleOrMonastery", where),
       currentMonastery: optStr(row, "currentMonastery", where),
       messageToAlumni: optStr(row, "messageToAlumni", where),
       photoUrl: optStr(row, "photoUrl", where),
@@ -371,7 +380,7 @@ export function validateBackupData(value: unknown): { data: BackupData; issues: 
       isDomestic: reqBool(row, "isDomestic", where),
       region: optStr(row, "region", where),
       township: optStr(row, "township", where),
-      city: reqStr(row, "city", where),
+      city: strAllowEmpty(row, "city", where),
       wardOrVillage: optStr(row, "wardOrVillage", where),
       phonePrimary: reqStr(row, "phonePrimary", where),
       phoneSecondary: optStr(row, "phoneSecondary", where),
