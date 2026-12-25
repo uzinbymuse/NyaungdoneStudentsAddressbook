@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
       dormitory: sp.get("dormitory")?.trim() || "",
       scope: sp.get("scope")?.trim() || "",
       region: sp.get("region")?.trim() || "",
+      sort: sp.get("sort")?.trim() || "",
     });
 
     return NextResponse.json({ results, maxLimit: 20 });

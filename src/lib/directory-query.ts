@@ -7,6 +7,7 @@ import {
   toWesternDigits,
 } from "@/lib/myanmar-utils";
 import { getHiddenContactIds } from "@/lib/hidden-contacts";
+import { compareMyanmarNames, compareMyanmarText } from "@/lib/name-sort";
 
 // One directory result as returned to the browser (and as passed to the
 // server-rendered directory page). All values are JSON-plain so the
@@ -48,6 +49,8 @@ export interface DirectoryFilters {
   // "" = all, "domestic" = ပြည်တွင်း, "international" = ပြည်ပ.
   scope?: string;
   region?: string;
+  // "name" (default, Myanmar dictionary order) | "dormitory" | "year".
+  sort?: string;
 }
 
 // The directory search, shared by GET /api/directory (live searches)
@@ -59,6 +62,7 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
   const dormitory = (filters.dormitory || "").trim();
   const scope = (filters.scope || "").trim();
   const region = (filters.region || "").trim();
+  const sort = (filters.sort || "name").trim();
 
   const normalizedQ = q ? buildSearchNameKey(q) : "";
   const batchDigits = batchRaw ? toWesternDigits(batchRaw).match(/\d{4}/) : null;
@@ -93,13 +97,28 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
             }
           : {}),
       },
-      take: 20, // Anti-scraping: max 20 results per query
-      orderBy: [{ batchYearMm: "asc" }, { fullName: "asc" }],
+      // Dictionary-order name sorting cannot be done in SQL, so fetch
+      // the matching set (directory is under 1,000 members), sort in
+      // JS below, then slice. Anti-scraping cap stays: max 20 results
+      // returned per query.
+      take: 1000,
       omit: { hideContactsWeb: true },
     }),
   ]);
 
-  return records.map((r) => {
+  const sorted = [...records].sort((a, b) => {
+    if (sort === "dormitory") {
+      const byDorm = compareMyanmarText(a.dormitory || "", b.dormitory || "");
+      if (byDorm !== 0) return byDorm;
+    } else if (sort === "year") {
+      const ya = a.batchYearMm ?? Number.MAX_SAFE_INTEGER;
+      const yb = b.batchYearMm ?? Number.MAX_SAFE_INTEGER;
+      if (ya !== yb) return ya - yb;
+    }
+    return compareMyanmarNames(a.fullName, b.fullName);
+  });
+
+  return sorted.slice(0, 20).map((r) => {
     const hidden = hiddenIds.has(r.id);
     const rawPhone = decryptField(r.phonePrimaryEnc);
 

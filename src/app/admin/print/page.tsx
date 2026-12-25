@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { decryptField } from "@/lib/crypto";
 import { loadPrintEligible, type PrintProfile } from "@/lib/print-eligible";
 import { buildEntryLines, groupByHeading } from "@/lib/address-book";
+import { nameLetterHeading } from "@/lib/name-sort";
+import { buildNameIndex, type NameIndexGroup } from "@/lib/book-index";
 import { PrintTriggerButton } from "@/components/PrintTriggerButton";
 
 export const instant = false;
@@ -12,10 +14,12 @@ export const instant = false;
 // browser's Save-as-PDF come out at exact B6 size with page numbers;
 // the print shop prints from that PDF. An editable Word (.docx) of
 // the same book downloads from /api/admin/print-docx. Layout: cover
-// page, section divider pages (ပြည်တွင်း / ပြည်ပ), entries grouped
-// by region (or country abroad) so people are easy to find, one
-// column, 11pt body for older readers. Per-section running headers
-// are not possible in browser CSS print, so the region/country
+// page, section divider pages (ပြည်တွင်း / ပြည်ပ), entries in Myanmar
+// dictionary name order under letter headings (user decision
+// 2026-12-25) so a name can be found like in a dictionary, one
+// column, 11pt body for older readers, then back indexes by
+// region/country and by dormitory (names only). Per-section running
+// headers are not possible in browser CSS print, so the letter
 // subheadings carry the navigation instead.
 const PRINT_CSS = `
 @page {
@@ -113,6 +117,24 @@ function EntryGroups({ groups }: { groups: { heading: string; items: PrintProfil
   );
 }
 
+// Back-of-book name index (names only): browse by place or dormitory,
+// then find the full entry in the dictionary-order main sections.
+function IndexSection({ title, groups }: { title: string; groups: NameIndexGroup[] }) {
+  return (
+    <div className="break-before-page">
+      <h2 className="text-center text-[15pt] font-bold leading-[1.7]">{title}</h2>
+      {groups.map((g) => (
+        <section key={g.heading}>
+          <h3 className="mt-[10pt] break-after-avoid border-b border-amber-800 pb-[2pt] text-[11.5pt] font-bold leading-[1.7] text-amber-900">
+            {g.heading} <span className="text-[9.5pt] font-normal text-stone-500">({g.names.length} ဦး)</span>
+          </h3>
+          <p className="mt-[3pt] text-[10.5pt] leading-[1.9]">{g.names.join("၊ ")}</p>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export default async function AdminPrintBookPage() {
   const admin = await requireAdmin();
   if (!admin) {
@@ -122,8 +144,14 @@ export default async function AdminPrintBookPage() {
   const eligible = await loadPrintEligible();
   const domestic = eligible.filter((e) => e.isDomestic);
   const international = eligible.filter((e) => !e.isDomestic);
-  const domesticGroups = groupByHeading(domestic, (p) => p.region || "အခြား");
-  const internationalGroups = groupByHeading(international, (p) => p.countryName || "အခြား");
+  const domesticGroups = groupByHeading(domestic, (p) => nameLetterHeading(p.fullName));
+  const internationalGroups = groupByHeading(international, (p) =>
+    nameLetterHeading(p.fullName)
+  );
+  const placeIndex = buildNameIndex(eligible, (p) =>
+    p.isDomestic ? p.region || "အခြား" : p.countryName || "အခြား"
+  );
+  const dormitoryIndex = buildNameIndex(eligible, (p) => p.dormitory || "အခြား");
 
   return (
     <div className="print-book mx-auto w-[125mm] max-w-full bg-white px-6 py-8 text-stone-900 print:p-0">
@@ -192,6 +220,10 @@ export default async function AdminPrintBookPage() {
       {/* Part 2: International */}
       <SectionDivider title="အပိုင်း (၂) — ပြည်ပ" count={international.length} />
       <EntryGroups groups={internationalGroups} />
+
+      {/* Back indexes (names only) */}
+      <IndexSection title="အညွှန်း — တိုင်း / နိုင်ငံအလိုက်" groups={placeIndex} />
+      <IndexSection title="အညွှန်း — ကျောင်းဆောင်အလိုက်" groups={dormitoryIndex} />
       </div>
     </div>
   );

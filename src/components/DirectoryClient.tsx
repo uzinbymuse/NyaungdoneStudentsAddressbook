@@ -26,6 +26,7 @@ export default function DirectoryClient({
   const [dormitory, setDormitory] = useState("");
   const [scope, setScope] = useState("");
   const [region, setRegion] = useState("");
+  const [sort, setSort] = useState("name");
 
   // Dormitory filter options come from the database (admin-managed),
   // loaded once by the server page. An empty list is fine — the filter
@@ -41,6 +42,7 @@ export default function DirectoryClient({
     if (dormitory) params.set("dormitory", dormitory);
     if (scope) params.set("scope", scope);
     if (region) params.set("region", region);
+    if (sort !== "name") params.set("sort", sort);
 
     try {
       const res = await fetch(`/api/directory?${params.toString()}`);
@@ -130,8 +132,18 @@ export default function DirectoryClient({
           </button>
         </form>
 
-        {scope === "domestic" && (
-          <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+            aria-label="စဉ်ပုံစံ"
+          >
+            <option value="name">နာမည် အက္ခရာစဉ်</option>
+            <option value="dormitory">ကျောင်းဆောင်အလိုက်</option>
+            <option value="year">ကျောင်းရောက်နှစ် အစဉ်</option>
+          </select>
+          {scope === "domestic" && (
             <select
               value={region}
               onChange={(e) => setRegion(e.target.value)}
@@ -144,8 +156,8 @@ export default function DirectoryClient({
                 </option>
               ))}
             </select>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {error && (

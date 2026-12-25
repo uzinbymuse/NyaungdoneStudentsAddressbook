@@ -36,6 +36,8 @@ export interface AddressBookDocxInput {
   internationalGroups: { heading: string; entries: BookEntryLines[] }[];
   domesticCount: number;
   internationalCount: number;
+  // Back-of-book name indexes (names only), in book order.
+  indexes?: { title: string; groups: { heading: string; names: string[] }[] }[];
   logoPng?: Buffer | null;
 }
 
@@ -235,6 +237,34 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
 
   body.push(...sectionXml("အပိုင်း (၁) — ပြည်တွင်း", input.domesticCount, input.domesticGroups));
   body.push(...sectionXml("အပိုင်း (၂) — ပြည်ပ", input.internationalCount, input.internationalGroups));
+  for (const index of input.indexes ?? []) {
+    body.push(
+      para(run(index.title, { sizePt: 15, bold: true }), {
+        align: "center",
+        pageBreakBefore: true,
+        lineMultiple: 1.7,
+      })
+    );
+    for (const g of index.groups) {
+      body.push(
+        para(
+          run(g.heading, { sizePt: 11.5, bold: true, color: "78350F" }) +
+            run(`  (${g.names.length} ဦး)`, { sizePt: 9.5, color: "78716C" }),
+          {
+            styleId: "Heading2",
+            spacingBeforePt: 10,
+            spacingAfterPt: 2,
+            keepNext: true,
+            keepLines: true,
+            bottomBorder: { color: "92400E", sizeEighthsPt: 6 },
+          }
+        )
+      );
+      body.push(
+        para(run(g.names.join("၊ "), { sizePt: 10.5 }), { lineMultiple: 1.9 })
+      );
+    }
+  }
 
   // B6 trim 125 × 176 mm; margins match the print page
   // (top 11mm, sides 12mm, bottom 13mm). Twips: 1mm ≈ 56.69.

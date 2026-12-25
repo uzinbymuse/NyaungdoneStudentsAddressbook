@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { decryptField } from "@/lib/crypto";
 import { loadPrintEligible } from "@/lib/print-eligible";
 import { buildAddressBookDocx, buildEntryLines, groupByHeading } from "@/lib/address-book";
+import { nameLetterHeading } from "@/lib/name-sort";
+import { buildNameIndex } from "@/lib/book-index";
 
 // Editable Word (.docx) of the B6 pocket address book — same people,
 // order and fields as /admin/print. Admin-only: the file contains
@@ -39,10 +41,22 @@ export async function GET(req: NextRequest) {
   }
 
   const docx = buildAddressBookDocx({
-    domesticGroups: toGroups(domestic, (p) => p.region || "အခြား"),
-    internationalGroups: toGroups(international, (p) => p.countryName || "အခြား"),
+    domesticGroups: toGroups(domestic, (p) => nameLetterHeading(p.fullName)),
+    internationalGroups: toGroups(international, (p) => nameLetterHeading(p.fullName)),
     domesticCount: domestic.length,
     internationalCount: international.length,
+    indexes: [
+      {
+        title: "အညွှန်း — တိုင်း / နိုင်ငံအလိုက်",
+        groups: buildNameIndex(eligible, (p) =>
+          p.isDomestic ? p.region || "အခြား" : p.countryName || "အခြား"
+        ),
+      },
+      {
+        title: "အညွှန်း — ကျောင်းဆောင်အလိုက်",
+        groups: buildNameIndex(eligible, (p) => p.dormitory || "အခြား"),
+      },
+    ],
     logoPng,
   });
 
