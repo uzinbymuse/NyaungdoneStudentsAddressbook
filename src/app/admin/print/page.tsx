@@ -100,7 +100,14 @@ function SectionDivider({ title, count }: { title: string; count: number }) {
   );
 }
 
-function EntryGroups({ groups }: { groups: { heading: string; items: PrintProfile[] }[] }) {
+interface EntryGroup {
+  heading: string;
+  items: PrintProfile[];
+  // Letter subheadings inside the group (region order).
+  subgroups?: { heading: string; items: PrintProfile[] }[];
+}
+
+function EntryGroups({ groups }: { groups: EntryGroup[] }) {
   return (
     <>
       {groups.map((g) => (
@@ -108,9 +115,21 @@ function EntryGroups({ groups }: { groups: { heading: string; items: PrintProfil
           <h3 className="mt-[10pt] break-after-avoid border-b-2 border-amber-800 pb-[2pt] text-[12.5pt] font-bold leading-[1.7] text-amber-900">
             {g.heading} <span className="text-[10pt] font-normal text-stone-500">({g.items.length} ဦး)</span>
           </h3>
-          {g.items.map((p) => (
-            <Entry key={p.id} p={p} />
-          ))}
+          {g.subgroups && g.subgroups.length > 0
+            ? g.subgroups.map((sub) => (
+                <div key={sub.heading}>
+                  <h4 className="mt-[8pt] break-after-avoid text-[11pt] font-bold leading-[1.7] text-amber-800">
+                    {sub.heading}{" "}
+                    <span className="text-[9.5pt] font-normal text-stone-500">
+                      ({sub.items.length} ဦး)
+                    </span>
+                  </h4>
+                  {sub.items.map((p) => (
+                    <Entry key={p.id} p={p} />
+                  ))}
+                </div>
+              ))
+            : g.items.map((p) => <Entry key={p.id} p={p} />)}
         </section>
       ))}
     </>
@@ -150,13 +169,20 @@ export default async function AdminPrintBookPage({
   const eligible = await loadPrintEligible(sort);
   const domestic = eligible.filter((e) => e.isDomestic);
   const international = eligible.filter((e) => !e.isDomestic);
+  const withLetterSubgroups = (groups: { heading: string; items: PrintProfile[] }[]) =>
+    groups.map((g) => ({
+      ...g,
+      subgroups: groupByHeading(g.items, (p) => nameLetterHeading(p.fullName)),
+    }));
   const domesticGroups =
     sort === "region"
-      ? groupByHeading(domestic, (p) => p.region || "အခြား")
+      ? withLetterSubgroups(groupByHeading(domestic, (p) => p.region || "အခြား"))
       : groupByHeading(domestic, (p) => nameLetterHeading(p.fullName));
   const internationalGroups =
     sort === "region"
-      ? groupByHeading(international, (p) => p.countryName || "အခြား")
+      ? withLetterSubgroups(
+          groupByHeading(international, (p) => p.countryName || "အခြား")
+        )
       : groupByHeading(international, (p) => nameLetterHeading(p.fullName));
   const placeIndex = buildNameIndex(eligible, (p) =>
     p.isDomestic ? p.region || "အခြား" : p.countryName || "အခြား"

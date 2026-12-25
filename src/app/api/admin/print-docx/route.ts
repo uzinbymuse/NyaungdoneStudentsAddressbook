@@ -20,15 +20,25 @@ export async function GET(req: NextRequest) {
   const domestic = eligible.filter((e) => e.isDomestic);
   const international = eligible.filter((e) => !e.isDomestic);
 
+  const toEntries = (profiles: typeof eligible) =>
+    profiles.map((p) =>
+      buildEntryLines(p, p.showPhonePrint ? decryptField(p.phonePrimaryEnc) : null)
+    );
   const toGroups = (
     profiles: typeof eligible,
-    headingOf: (p: (typeof eligible)[number]) => string
+    headingOf: (p: (typeof eligible)[number]) => string,
+    withLetterSubgroups = false
   ) =>
     groupByHeading(profiles, headingOf).map((g) => ({
       heading: g.heading,
-      entries: g.items.map((p) =>
-        buildEntryLines(p, p.showPhonePrint ? decryptField(p.phonePrimaryEnc) : null)
-      ),
+      entries: toEntries(g.items),
+      ...(withLetterSubgroups
+        ? {
+            subgroups: groupByHeading(g.items, (p) => nameLetterHeading(p.fullName)).map(
+              (sub) => ({ heading: sub.heading, entries: toEntries(sub.items) })
+            ),
+          }
+        : {}),
     }));
 
   // Cover logo from our own static assets; the book still generates
@@ -44,11 +54,11 @@ export async function GET(req: NextRequest) {
   const docx = buildAddressBookDocx({
     domesticGroups:
       sort === "region"
-        ? toGroups(domestic, (p) => p.region || "အခြား")
+        ? toGroups(domestic, (p) => p.region || "အခြား", true)
         : toGroups(domestic, (p) => nameLetterHeading(p.fullName)),
     internationalGroups:
       sort === "region"
-        ? toGroups(international, (p) => p.countryName || "အခြား")
+        ? toGroups(international, (p) => p.countryName || "အခြား", true)
         : toGroups(international, (p) => nameLetterHeading(p.fullName)),
     domesticCount: domestic.length,
     internationalCount: international.length,

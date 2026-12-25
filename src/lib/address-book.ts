@@ -31,9 +31,16 @@ export function groupByHeading<T>(
 // .docx writer (B6 pocket book)
 // ---------------------------------------------------------------------------
 
+export interface BookGroup {
+  heading: string;
+  entries: BookEntryLines[];
+  // Optional letter subheadings inside the group (region order).
+  subgroups?: { heading: string; entries: BookEntryLines[] }[];
+}
+
 export interface AddressBookDocxInput {
-  domesticGroups: { heading: string; entries: BookEntryLines[] }[];
-  internationalGroups: { heading: string; entries: BookEntryLines[] }[];
+  domesticGroups: BookGroup[];
+  internationalGroups: BookGroup[];
   domesticCount: number;
   internationalCount: number;
   // Back-of-book name indexes (names only), in book order.
@@ -157,11 +164,7 @@ function entryParagraphs(e: BookEntryLines): string[] {
   });
 }
 
-function sectionXml(
-  title: string,
-  count: number,
-  groups: { heading: string; entries: BookEntryLines[] }[]
-): string[] {
+function sectionXml(title: string, count: number, groups: BookGroup[]): string[] {
   const out: string[] = [];
   // Divider page.
   out.push(
@@ -191,7 +194,25 @@ function sectionXml(
         }
       )
     );
-    for (const e of g.entries) out.push(...entryParagraphs(e));
+    if (g.subgroups && g.subgroups.length > 0) {
+      for (const sub of g.subgroups) {
+        out.push(
+          para(
+            run(sub.heading, { sizePt: 11, bold: true, color: "92400E" }) +
+              run(`  (${sub.entries.length} ဦး)`, { sizePt: 9.5, color: "78716C" }),
+            {
+              spacingBeforePt: 8,
+              spacingAfterPt: 2,
+              keepNext: true,
+              keepLines: true,
+            }
+          )
+        );
+        for (const e of sub.entries) out.push(...entryParagraphs(e));
+      }
+    } else {
+      for (const e of g.entries) out.push(...entryParagraphs(e));
+    }
   });
   return out;
 }
