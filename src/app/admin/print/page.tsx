@@ -160,7 +160,8 @@ export default async function AdminPrintBookPage({
   searchParams: Promise<{ sort?: string }>;
 }) {
   const { sort: sortParam } = await searchParams;
-  const sort = sortParam === "region" ? "region" : "name";
+  const sort =
+    sortParam === "region" || sortParam === "region-letter" ? sortParam : "name";
   const admin = await requireAdmin();
   if (!admin) {
     redirect("/login");
@@ -175,15 +176,19 @@ export default async function AdminPrintBookPage({
       subgroups: groupByHeading(g.items, (p) => nameLetterHeading(p.fullName)),
     }));
   const domesticGroups =
-    sort === "region"
-      ? withLetterSubgroups(groupByHeading(domestic, (p) => p.region || "အခြား"))
-      : groupByHeading(domestic, (p) => nameLetterHeading(p.fullName));
+    sort === "name"
+      ? groupByHeading(domestic, (p) => nameLetterHeading(p.fullName))
+      : sort === "region-letter"
+        ? withLetterSubgroups(groupByHeading(domestic, (p) => p.region || "အခြား"))
+        : groupByHeading(domestic, (p) => p.region || "အခြား");
   const internationalGroups =
-    sort === "region"
-      ? withLetterSubgroups(
-          groupByHeading(international, (p) => p.countryName || "အခြား")
-        )
-      : groupByHeading(international, (p) => nameLetterHeading(p.fullName));
+    sort === "name"
+      ? groupByHeading(international, (p) => nameLetterHeading(p.fullName))
+      : sort === "region-letter"
+        ? withLetterSubgroups(
+            groupByHeading(international, (p) => p.countryName || "အခြား")
+          )
+        : groupByHeading(international, (p) => p.countryName || "အခြား");
   const placeIndex = buildNameIndex(eligible, (p) =>
     p.isDomestic ? p.region || "အခြား" : p.countryName || "အခြား"
   );
@@ -233,6 +238,16 @@ export default async function AdminPrintBookPage({
             }
           >
             တိုင်းအစဉ်
+          </a>
+          <a
+            href="/admin/print?sort=region-letter"
+            className={
+              sort === "region-letter"
+                ? "rounded-xl bg-amber-800 px-4 py-2 text-sm font-bold text-white"
+                : "rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+            }
+          >
+            တိုင်း+အက္ခရာအစဉ်
           </a>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">

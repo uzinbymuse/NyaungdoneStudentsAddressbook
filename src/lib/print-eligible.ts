@@ -11,8 +11,9 @@ import { compareMyanmarNames, compareMyanmarText } from "./name-sort";
 // Shared by the B6 print page and the Word (.docx) download so both
 // always carry exactly the same people in the same order. The admin
 // can choose the order (2026-12-25): "name" = dictionary name order
-// (default), "region" = grouped by region/country, name order inside.
-export type PrintSort = "name" | "region";
+// (default), "region" = grouped by region/country, name order inside,
+// "region-letter" = same grouping plus letter subheadings inside.
+export type PrintSort = "name" | "region" | "region-letter";
 
 export async function loadPrintEligible(sort: PrintSort = "name") {
   const verified = await prisma.alumniProfile.findMany({
@@ -24,7 +25,7 @@ export async function loadPrintEligible(sort: PrintSort = "name") {
   );
   eligible.sort((a, b) => {
     if (a.isDomestic !== b.isDomestic) return a.isDomestic ? -1 : 1;
-    if (sort === "region") {
+    if (sort === "region" || sort === "region-letter") {
       const placeA = a.isDomestic ? a.region || "အခြား" : a.countryName || "အခြား";
       const placeB = b.isDomestic ? b.region || "အခြား" : b.countryName || "အခြား";
       const byPlace = compareMyanmarText(placeA, placeB);

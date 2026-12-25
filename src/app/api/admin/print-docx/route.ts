@@ -15,7 +15,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const sort = req.nextUrl.searchParams.get("sort") === "region" ? "region" : "name";
+  const sortParam = req.nextUrl.searchParams.get("sort");
+  const sort =
+    sortParam === "region" || sortParam === "region-letter" ? sortParam : "name";
   const eligible = await loadPrintEligible(sort);
   const domestic = eligible.filter((e) => e.isDomestic);
   const international = eligible.filter((e) => !e.isDomestic);
@@ -53,13 +55,17 @@ export async function GET(req: NextRequest) {
 
   const docx = buildAddressBookDocx({
     domesticGroups:
-      sort === "region"
-        ? toGroups(domestic, (p) => p.region || "အခြား", true)
-        : toGroups(domestic, (p) => nameLetterHeading(p.fullName)),
+      sort === "name"
+        ? toGroups(domestic, (p) => nameLetterHeading(p.fullName))
+        : toGroups(domestic, (p) => p.region || "အခြား", sort === "region-letter"),
     internationalGroups:
-      sort === "region"
-        ? toGroups(international, (p) => p.countryName || "အခြား", true)
-        : toGroups(international, (p) => nameLetterHeading(p.fullName)),
+      sort === "name"
+        ? toGroups(international, (p) => nameLetterHeading(p.fullName))
+        : toGroups(
+            international,
+            (p) => p.countryName || "အခြား",
+            sort === "region-letter"
+          ),
     domesticCount: domestic.length,
     internationalCount: international.length,
     indexes: [
