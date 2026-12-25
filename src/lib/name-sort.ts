@@ -10,7 +10,9 @@
 // full name): without this, nearly every monk clusters under အ
 // (အရှင်) or ဘ (ဘဒ္ဒန္တ) and the book cannot be searched by name.
 
-const HONORIFIC_PREFIXES = ["ဆရာတော်", "အရှင်", "ဘဒ္ဒန္တ", "ဦး", "ဒေါ်"];
+// "ဦ" alone is included because the honorific is sometimes written
+// without the း (user example 2026-12-25: ဦပညာသေဋ္ဌ files under ပ).
+const HONORIFIC_PREFIXES = ["ဆရာတော်", "အရှင်", "ဘဒ္ဒန္တ", "ဦး", "ဒေါ်", "ဦ"];
 
 export function stripHonorific(name: string): string {
   const trimmed = name.trim();
