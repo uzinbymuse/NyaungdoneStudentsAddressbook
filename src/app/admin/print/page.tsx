@@ -37,7 +37,7 @@ const PRINT_CSS = `
    pages carry the alumni line at the right. */
 @page :left {
   @top-left {
-    content: "ပတ္တမြားရတုအထိမ်းအအမှတ်";
+    content: "ပတ္တမြားရတု အထိမ်းအမှတ်";
     font-family: "Pyidaungsu", "Noto Sans Myanmar", sans-serif;
     font-size: 9pt;
     color: #78716c;

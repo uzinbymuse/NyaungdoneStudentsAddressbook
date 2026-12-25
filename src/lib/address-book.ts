@@ -345,7 +345,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `</w:p></w:ftr>`;
 
   // Running head by page parity, like a bound book: even (left/
-  // verso) pages carry ပတ္တမြားရတုအထိမ်းအအမှတ် at the left, odd
+  // verso) pages carry ပတ္တမြားရတု အထိမ်းအမှတ် at the left, odd
   // (right/recto) pages carry ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ at the
   // right. Needs evenAndOddHeaders in settings.xml. The watermark
   // is a VML picture shape behind the text, centered, washed out
@@ -388,7 +388,7 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     `</w:hdr>`;
   // Default header = odd (right) pages; even header = left pages.
   const headerXml = headerPart("right", "ဗဟန်း-ညောင်တုန်းနွယ်ဖွားများ");
-  const headerEvenXml = headerPart("left", "ပတ္တမြားရတုအထိမ်းအအမှတ်");
+  const headerEvenXml = headerPart("left", "ပတ္တမြားရတု အထိမ်းအမှတ်");
   const settingsXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
