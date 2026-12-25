@@ -24,14 +24,15 @@ export default async function DirectoryPage() {
     );
   }
 
-  const [initialResults, initialDormitoryOptions] = await Promise.all([
+  const [initial, initialDormitoryOptions] = await Promise.all([
     searchDirectory({}),
     getActiveDormitoryNames(),
   ]);
 
   return (
     <DirectoryClient
-      initialResults={initialResults}
+      initialResults={initial.results}
+      initialTotal={initial.total}
       initialDormitoryOptions={initialDormitoryOptions}
     />
   );

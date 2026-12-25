@@ -22,16 +22,17 @@ export async function GET(req: NextRequest) {
     }
 
     const sp = req.nextUrl.searchParams;
-    const results = await searchDirectory({
+    const { results, total, page, pageSize } = await searchDirectory({
       q: sp.get("q")?.trim() || "",
       batch: sp.get("batch")?.trim() || "",
       dormitory: sp.get("dormitory")?.trim() || "",
       scope: sp.get("scope")?.trim() || "",
       region: sp.get("region")?.trim() || "",
       sort: sp.get("sort")?.trim() || "",
+      page: parseInt(sp.get("page") || "1", 10) || 1,
     });
 
-    return NextResponse.json({ results, maxLimit: 20 });
+    return NextResponse.json({ results, total, page, pageSize });
   } catch (err) {
     console.error("Directory error:", err);
     return NextResponse.json(

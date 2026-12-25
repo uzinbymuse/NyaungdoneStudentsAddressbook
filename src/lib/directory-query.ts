@@ -51,18 +51,33 @@ export interface DirectoryFilters {
   region?: string;
   // "name" (default, Myanmar dictionary order) | "dormitory" | "year".
   sort?: string;
+  // 1-based page for browsing (no search text): 50 per page.
+  page?: number;
+}
+
+export interface DirectorySearchResult {
+  results: DirectoryItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 // The directory search, shared by GET /api/directory (live searches)
 // and by the server-rendered /directory page (initial results, no
 // filters). Callers handle auth/rate-limiting; this only queries.
-export async function searchDirectory(filters: DirectoryFilters): Promise<DirectoryItem[]> {
+export async function searchDirectory(
+  filters: DirectoryFilters
+): Promise<DirectorySearchResult> {
   const q = (filters.q || "").trim();
   const batchRaw = (filters.batch || "").trim();
   const dormitory = (filters.dormitory || "").trim();
   const scope = (filters.scope || "").trim();
   const region = (filters.region || "").trim();
   const sort = (filters.sort || "name").trim();
+  // Browsing (no search text) pages at 50 per page (user request
+  // 2026-12-25); a text search keeps the old 20-result cap.
+  const pageSize = q ? 20 : 50;
+  const page = Math.max(1, Math.floor(filters.page || 1));
 
   const normalizedQ = q ? buildSearchNameKey(q) : "";
   const batchDigits = batchRaw ? toWesternDigits(batchRaw).match(/\d{4}/) : null;
@@ -99,8 +114,7 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
       },
       // Dictionary-order name sorting cannot be done in SQL, so fetch
       // the matching set (directory is under 1,000 members), sort in
-      // JS below, then slice. Anti-scraping cap stays: max 20 results
-      // returned per query.
+      // JS below, then slice to the requested page.
       take: 1000,
       omit: { hideContactsWeb: true },
     }),
@@ -118,7 +132,9 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
     return compareMyanmarNames(a.fullName, b.fullName);
   });
 
-  return sorted.slice(0, 20).map((r) => {
+  const total = sorted.length;
+  const pageItems = sorted.slice((page - 1) * pageSize, page * pageSize);
+  const results = pageItems.map((r) => {
     const hidden = hiddenIds.has(r.id);
     const rawPhone = decryptField(r.phonePrimaryEnc);
 
@@ -152,4 +168,5 @@ export async function searchDirectory(filters: DirectoryFilters): Promise<Direct
       lastConfirmedAt: r.lastConfirmedAt ? r.lastConfirmedAt.toISOString() : null,
     };
   });
+  return { results, total, page, pageSize };
 }

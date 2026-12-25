@@ -11,10 +11,12 @@ import { Mail, MapPin, Phone, Search, UserCheck, AlertCircle } from "lucide-reac
 // spinner on arrival — this state only changes on a new search.
 export default function DirectoryClient({
   initialResults,
+  initialTotal = 0,
   initialDormitoryOptions,
   initialError = "",
 }: {
   initialResults: DirectoryItem[];
+  initialTotal?: number;
   initialDormitoryOptions: string[];
   initialError?: string;
 }) {
@@ -27,13 +29,16 @@ export default function DirectoryClient({
   const [scope, setScope] = useState("");
   const [region, setRegion] = useState("");
   const [sort, setSort] = useState("name");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(initialTotal);
+  const [pageSize, setPageSize] = useState(50);
 
   // Dormitory filter options come from the database (admin-managed),
   // loaded once by the server page. An empty list is fine — the filter
   // then offers only "အားလုံး".
   const dormitoryOptions = initialDormitoryOptions;
 
-  async function fetchDirectory() {
+  async function fetchDirectory(pageArg = 1) {
     setLoading(true);
     setError("");
     const params = new URLSearchParams();
@@ -43,6 +48,7 @@ export default function DirectoryClient({
     if (scope) params.set("scope", scope);
     if (region) params.set("region", region);
     if (sort !== "name") params.set("sort", sort);
+    if (pageArg > 1) params.set("page", String(pageArg));
 
     try {
       const res = await fetch(`/api/directory?${params.toString()}`);
@@ -50,8 +56,12 @@ export default function DirectoryClient({
       if (!res.ok) {
         setError(data.error || "ဝင်ရောက်ကြည့်ရှုခွင့် မရှိပါ။");
         setResults([]);
+        setTotal(0);
       } else {
         setResults(data.results || []);
+        setTotal(data.total ?? (data.results || []).length);
+        setPage(data.page ?? pageArg);
+        setPageSize(data.pageSize ?? 50);
       }
     } catch {
       setError("ချိတ်ဆက်မှု အမှားအယွင်း ဖြစ်ပွားပါသည်။");
@@ -67,7 +77,7 @@ export default function DirectoryClient({
           <div>
             <h1 className="text-2xl font-bold text-stone-900">ဗဟန်း-ညောင်တုန်းနွယ်ဖွား ရှာဖွေရန်</h1>
             <p className="mt-1 text-sm text-stone-600">
-              အတည်ပြုပြီးသား ဗဟန်း-ညောင်တုန်းနွယ်ဖွားသာ ကြည့်နိုင်သော စာရင်း (တစ်ကြိမ်လျှင် အများဆုံး ၂၀ ဦးသာ ပြသပါမည်)
+              အတည်ပြုပြီးသား ဗဟန်း-ညောင်တုန်းနွယ်ဖွားသာ ကြည့်နိုင်သော စာရင်း (နာမည် အက္ခရာစဉ်ဖြင့် တစ်မျက်နှာ ၅၀ ဦး)
             </p>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
@@ -281,6 +291,32 @@ export default function DirectoryClient({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {!loading && !error && total > pageSize && (
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => fetchDirectory(page - 1)}
+            className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40"
+          >
+            ← အရင်မျက်နှာ
+          </button>
+          <span className="text-sm text-stone-600">
+            မျက်နှာ <span className="latin-nums">{page}</span> /{" "}
+            <span className="latin-nums">{Math.ceil(total / pageSize)}</span> (စုစုပေါင်း{" "}
+            <span className="latin-nums">{total}</span> ဦး)
+          </span>
+          <button
+            type="button"
+            disabled={page >= Math.ceil(total / pageSize)}
+            onClick={() => fetchDirectory(page + 1)}
+            className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40"
+          >
+            နောက်မျက်နှာ →
+          </button>
         </div>
       )}
 
