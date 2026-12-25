@@ -128,7 +128,7 @@ export default function HomePage() {
       </p>
 
       <p className="mt-8 text-center text-sm text-stone-600">
-        Admin ကို ဆက်သွယ်ရန် — Telegram:{" "}
+        Web / Print လိပ်စာစာအုပ်အတွက် အကြံပေးရန်၊ လိုအပ်ချက် အသိပေးရန် — Admin Telegram:{" "}
         <a
           href="https://t.me/upanna"
           target="_blank"

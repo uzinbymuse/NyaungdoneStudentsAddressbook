@@ -43,6 +43,22 @@ export default function PrivacyPage() {
             </p>
           </section>
 
+          <section>
+            <h2 className="text-lg font-bold text-stone-900">၆။ အကြံပေးရန် / လိုအပ်ချက် အသိပေးရန်</h2>
+            <p className="mt-1">
+              Web စာရင်း (သို့) Print လိပ်စာစာအုပ်အတွက် အကြံပေးရန်၊ လိုအပ်ချက် အသိပေးရန် ရှိပါက Admin ထံ Telegram{" "}
+              <a
+                href="https://t.me/upanna"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold text-amber-800 underline"
+              >
+                @upanna
+              </a>{" "}
+              သို့ ဆက်သွယ်ပေးပါ။
+            </p>
+          </section>
+
         </div>
       </div>
     </div>

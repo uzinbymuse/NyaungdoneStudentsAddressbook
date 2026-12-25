@@ -287,6 +287,17 @@ export function buildAddressBookDocx(input: AddressBookDocxInput): Buffer {
     }
   }
 
+  // Closing note: suggestions to the admin.
+  body.push(
+    para(
+      run(
+        "Web စာရင်း (သို့) Print လိပ်စာစာအုပ်အတွက် အကြံပေးရန်၊ လိုအပ်ချက် အသိပေးရန် ရှိပါက Admin ထံ Telegram @upanna သို့ ဆက်သွယ်ပေးပါ။",
+        { sizePt: 11, color: "44403C" }
+      ),
+      { align: "center", pageBreakBefore: true, spacingBeforePt: 156, lineMultiple: 1.9 }
+    )
+  );
+
   // B6 trim 125 × 176 mm; margins match the print page
   // (top 11mm, sides 12mm, bottom 13mm). Twips: 1mm ≈ 56.69.
   // titlePg: cover gets no header/footer, so the watermark and page

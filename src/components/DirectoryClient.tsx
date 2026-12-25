@@ -325,6 +325,19 @@ export default function DirectoryClient({
           ရှာဖွေမှုနှင့် ကိုက်ညီသော ဗဟန်း-ညောင်တုန်းနွယ်ဖွား မတွေ့ရှိပါ။
         </div>
       )}
+
+      <p className="mt-8 text-center text-sm text-stone-600">
+        Web / Print လိပ်စာစာအုပ်အတွက် အကြံပေးရန်၊ လိုအပ်ချက် အသိပေးရန် ရှိပါက Admin Telegram:{" "}
+        <a
+          href="https://t.me/upanna"
+          target="_blank"
+          rel="noreferrer"
+          className="font-bold text-amber-800 underline"
+        >
+          @upanna
+        </a>{" "}
+        သို့ ဆက်သွယ်ပေးပါ။
+      </p>
     </div>
   );
 }

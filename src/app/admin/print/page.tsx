@@ -298,6 +298,14 @@ export default async function AdminPrintBookPage({
       {/* Back indexes (names only) */}
       <IndexSection title="အညွှန်း — တိုင်း / နိုင်ငံအလိုက်" groups={placeIndex} />
       <IndexSection title="အညွှန်း — ကျောင်းဆောင်အလိုက်" groups={dormitoryIndex} />
+
+      {/* Closing note: suggestions to the admin */}
+      <div className="break-before-page text-center" style={{ paddingTop: "55mm" }}>
+        <p className="mx-auto max-w-[85mm] text-[11pt] leading-[1.9] text-stone-700">
+          Web စာရင်း (သို့) Print လိပ်စာစာအုပ်အတွက် အကြံပေးရန်၊ လိုအပ်ချက်
+          အသိပေးရန် ရှိပါက Admin ထံ Telegram @upanna သို့ ဆက်သွယ်ပေးပါ။
+        </p>
+      </div>
       </div>
     </div>
   );
