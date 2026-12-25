@@ -135,19 +135,29 @@ function IndexSection({ title, groups }: { title: string; groups: NameIndexGroup
   );
 }
 
-export default async function AdminPrintBookPage() {
+export default async function AdminPrintBookPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string }>;
+}) {
+  const { sort: sortParam } = await searchParams;
+  const sort = sortParam === "region" ? "region" : "name";
   const admin = await requireAdmin();
   if (!admin) {
     redirect("/login");
   }
 
-  const eligible = await loadPrintEligible();
+  const eligible = await loadPrintEligible(sort);
   const domestic = eligible.filter((e) => e.isDomestic);
   const international = eligible.filter((e) => !e.isDomestic);
-  const domesticGroups = groupByHeading(domestic, (p) => nameLetterHeading(p.fullName));
-  const internationalGroups = groupByHeading(international, (p) =>
-    nameLetterHeading(p.fullName)
-  );
+  const domesticGroups =
+    sort === "region"
+      ? groupByHeading(domestic, (p) => p.region || "အခြား")
+      : groupByHeading(domestic, (p) => nameLetterHeading(p.fullName));
+  const internationalGroups =
+    sort === "region"
+      ? groupByHeading(international, (p) => p.countryName || "အခြား")
+      : groupByHeading(international, (p) => nameLetterHeading(p.fullName));
   const placeIndex = buildNameIndex(eligible, (p) =>
     p.isDomestic ? p.region || "အခြား" : p.countryName || "အခြား"
   );
@@ -176,10 +186,33 @@ export default async function AdminPrintBookPage() {
           ထားပါ၊ ပြီးရင် Save as PDF ရွေးပါ။ ရလာတဲ့ PDF ကို ပုံနှိပ်ဆိုင်ကို ပေးရုံပါပဲ။
           ပြင်ဆင်ချင်ရင် Word ဖိုင်ကို download ဆွဲပြီး edit လုပ်လို့လည်း ရပါတယ်။
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-stone-600">စဉ်ပုံစံ:</span>
+          <a
+            href="/admin/print?sort=name"
+            className={
+              sort === "name"
+                ? "rounded-xl bg-amber-800 px-4 py-2 text-sm font-bold text-white"
+                : "rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+            }
+          >
+            အက္ခရာအစဉ်
+          </a>
+          <a
+            href="/admin/print?sort=region"
+            className={
+              sort === "region"
+                ? "rounded-xl bg-amber-800 px-4 py-2 text-sm font-bold text-white"
+                : "rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+            }
+          >
+            တိုင်းအစဉ်
+          </a>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <PrintTriggerButton />
           <a
-            href="/api/admin/print-docx"
+            href={`/api/admin/print-docx?sort=${sort}`}
             download
             className="inline-flex items-center gap-2 rounded-xl border border-amber-800 px-5 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-50"
           >

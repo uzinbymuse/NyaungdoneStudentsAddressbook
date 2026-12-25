@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { compareMyanmarNames } from "./name-sort";
+import { compareMyanmarNames, compareMyanmarText } from "./name-sort";
 
 // Profiles eligible for the printed address book: VERIFIED and with
 // BOOK_PUBLICATION consent granted (registration implies it, print is
@@ -9,8 +9,12 @@ import { compareMyanmarNames } from "./name-sort";
 // so a reader who knows only a name can find the entry like in a
 // dictionary. Region/dormitory browsing lives in the back indexes.
 // Shared by the B6 print page and the Word (.docx) download so both
-// always carry exactly the same people in the same order.
-export async function loadPrintEligible() {
+// always carry exactly the same people in the same order. The admin
+// can choose the order (2026-12-25): "name" = dictionary name order
+// (default), "region" = grouped by region/country, name order inside.
+export type PrintSort = "name" | "region";
+
+export async function loadPrintEligible(sort: PrintSort = "name") {
   const verified = await prisma.alumniProfile.findMany({
     where: { profileStatus: "VERIFIED" },
     include: { consents: true },
@@ -20,6 +24,12 @@ export async function loadPrintEligible() {
   );
   eligible.sort((a, b) => {
     if (a.isDomestic !== b.isDomestic) return a.isDomestic ? -1 : 1;
+    if (sort === "region") {
+      const placeA = a.isDomestic ? a.region || "အခြား" : a.countryName || "အခြား";
+      const placeB = b.isDomestic ? b.region || "အခြား" : b.countryName || "အခြား";
+      const byPlace = compareMyanmarText(placeA, placeB);
+      if (byPlace !== 0) return byPlace;
+    }
     return compareMyanmarNames(a.fullName, b.fullName);
   });
   return eligible;
