@@ -106,6 +106,12 @@ export default function HomePage() {
             စာရင်းအသစ် ဖြည့်သွင်းရန်
           </Link>
           <Link
+            href="/register?for=friend"
+            className="inline-flex items-center justify-center rounded-xl border-2 border-amber-800 bg-white px-6 py-4 text-base font-bold text-amber-900 hover:bg-amber-50"
+          >
+            မိတ်ဆွေအတွက် ဖြည့်ပေးရန်
+          </Link>
+          <Link
             href="/login"
             className="inline-flex items-center justify-center rounded-xl border-2 border-stone-300 bg-white px-6 py-4 text-base font-bold text-stone-800 hover:bg-stone-50"
           >

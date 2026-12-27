@@ -13,6 +13,14 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
+  // "မိတ်ဆွေအတွက် ဖြည့်ပေးရန်" mode (?for=friend): no password field —
+  // the PIN is auto-set to the phone's last 3 digits twice, and login
+  // opens only after admin approval (2026-12-27).
+  const [forFriend, setForFriend] = useState(false);
+  const [success, setSuccess] = useState(false);
+  useEffect(() => {
+    setForFriend(new URLSearchParams(window.location.search).get("for") === "friend");
+  }, []);
   const [phoneAlreadyRegistered, setPhoneAlreadyRegistered] = useState(false);
 
   // When the main phone is filled: if this number already has a form
@@ -158,6 +166,8 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          forFriend,
+          password: forFriend ? "" : form.password,
           countryCode: resolvedCountryCode,
           countryOther: otherMatch && otherMatch.code !== "OTHER" ? "" : form.countryOther,
           dormitory: finalDorm || "",
@@ -170,12 +180,49 @@ export default function RegisterPage() {
         setLoading(false);
         return;
       }
-      router.push("/profile?registered=1");
-      router.refresh();
+      // No auto-login: PENDING members log in only after admin
+      // approval. Show the confirmation panel instead.
+      setSuccess(true);
+      setLoading(false);
+      window.scrollTo({ top: 0 });
     } catch {
       setError("ချိတ်ဆက်မှု အမှားအယွင်း ဖြစ်ပွားပါသည်။");
       setLoading(false);
     }
+  }
+
+  if (success) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <div className="rounded-3xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-10">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" />
+          <h1 className="mt-4 text-2xl font-bold text-stone-900">
+            စာရင်းသွင်းပြီးပါပြီ
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-stone-700">
+            {forFriend
+              ? "မိတ်ဆွေ၏ အချက်အလက်များကို လက်ခံရရှိပါပြီ။ Admin အတည်ပြုပြီးမှ မိတ်ဆွေ Login ဝင်နိုင်ပါမည်။ Login PIN မှာ ဖုန်းနံပါတ်၏ နောက်ဆုံး ၃ လုံးကို နှစ်ကြိမ် ဖြစ်ကြောင်း မိတ်ဆွေကို အသိပေးပါ။"
+              : "အချက်အလက်များကို လက်ခံရရှိပါပြီ။ Admin အတည်ပြုပြီးမှ Login ဝင်နိုင်ပါမည်။"}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <a
+              href="/"
+              className="inline-flex items-center justify-center rounded-xl bg-amber-800 px-6 py-3 text-base font-bold text-white hover:bg-amber-900"
+            >
+              မူလစာမျက်နှာသို့
+            </a>
+            {forFriend && (
+              <a
+                href="/register?for=friend"
+                className="inline-flex items-center justify-center rounded-xl border-2 border-amber-800 bg-white px-6 py-3 text-base font-bold text-amber-900 hover:bg-amber-50"
+              >
+                နောက်တစ်ဦး ဖြည့်ပေးရန်
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -187,8 +234,18 @@ export default function RegisterPage() {
           className="h-24 w-auto object-contain"
         />
         <h1 className="mt-4 text-2xl font-bold text-stone-900 sm:text-3xl">
-          ဗဟန်း-ညောင်တုန်းနွယ်ဖွား စာရင်းသွင်းရန် ဖောင်
+          {forFriend
+            ? "မိတ်ဆွေအတွက် ဖြည့်ပေးရန် ဖောင်"
+            : "ဗဟန်း-ညောင်တုန်းနွယ်ဖွား စာရင်းသွင်းရန် ဖောင်"}
         </h1>
+        {forFriend && (
+          <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+            မိတ်ဆွေ၏ အချက်အလက်များကို ဖြည့်ပေးပါ။ Login PIN ကို ဖုန်းနံပါတ်၏
+            နောက်ဆုံး ၃ လုံးကို နှစ်ကြိမ် (ဥပမာ - 456456) အလိုအလျောက်
+            သတ်မှတ်ပေးပါမည်။ Admin အတည်ပြုပြီးမှ မိတ်ဆွေ Login
+            ဝင်နိုင်ပါမည်။
+          </p>
+        )}
         <p className="mt-2 text-base text-stone-600">
           ပါဠိတက္ကသိုလ် ညောင်တုန်းကျောင်းတိုက် ဗဟန်း-ညောင်တုန်းနွယ်ဖွား အချင်းချင်း ဆက်သွယ်နိုင်ရန်နှင့် လိပ်စာစာအုပ် ထုတ်ဝေနိုင်ရန် ဖြည့်သွင်းပေးပါ။
         </p>
@@ -423,6 +480,7 @@ export default function RegisterPage() {
               )}
             </div>
 
+            {!forFriend && (
             <div className="rounded-2xl border border-stone-200 bg-white p-4">              <label className="block text-base font-semibold text-stone-800">
                 နောင် Login ဝင်ရန် စကားဝှက် (သို့မဟုတ်) ဂဏန်း ၆ လုံး PIN <span className="text-red-600">*</span>
               </label>
@@ -448,6 +506,7 @@ export default function RegisterPage() {
                 </button>
               </div>
             </div>
+            )}
           </section>
 
           {/* Collapsible Optional Section */}

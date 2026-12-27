@@ -43,7 +43,19 @@ export async function POST(req: NextRequest) {
       normalizeMyanmarText(String(body.currentRoleOrMonastery || "")) || "";
     const phonePrimary = toWesternDigits(String(body.phonePrimary || "")).trim();
     const city = normalizeMyanmarText(String(body.city || ""));
-    const password = String(body.password || "");
+    // "မိတ်ဆွေအတွက် ဖြည့်ပေးရန်" (fill for a friend, 2026-12-27): no
+    // password is chosen by the filler — the PIN is auto-set to the
+    // phone's last 3 digits twice, like admin single-add. The profile
+    // stays PENDING; login opens only after admin approval.
+    const forFriend = body.forFriend === true;
+    const password = forFriend
+      ? (() => {
+          const last3 = normalizePhoneForHash(
+            toWesternDigits(String(body.phonePrimary || "")).trim()
+          ).slice(-3);
+          return last3 + last3;
+        })()
+      : String(body.password || "");
 
     // Resolve the country FIRST: a known country typed into the "အခြား"
     // box (e.g. မြန်မာ / Myanmar) is stored under its real code, never as
@@ -221,7 +233,17 @@ export async function POST(req: NextRequest) {
               showWardWeb: true,
               showPhonePrint: true, // phone is always in the print book (admin decision 2026-11-25); a member can turn it off on their Profile page
               showWardPrint: true,
-              adminNote: body.adminNote ? normalizeMyanmarText(String(body.adminNote)) : null,
+              // Friend-filled rows carry a marker so the admin knows
+              // the PIN is the auto last-3-digits-twice one.
+              adminNote: (() => {
+                const note = body.adminNote
+                  ? normalizeMyanmarText(String(body.adminNote))
+                  : "";
+                const marked = forFriend
+                  ? `[မိတ်ဆွေအတွက် ဖြည့်ပေးထားသည်]${note ? " " + note : ""}`
+                  : note;
+                return marked || null;
+              })(),
               referrerName: body.referrerName ? normalizeMyanmarText(String(body.referrerName)) : null,
               bestContactTime: body.bestContactTime
                 ? normalizeMyanmarText(String(body.bestContactTime))
@@ -270,19 +292,15 @@ export async function POST(req: NextRequest) {
       throw new Error("Could not generate unique alumniCode");
     }
 
-    await setSessionCookie({
-      userId: result.user.id,
-      role: "MEMBER",
-      profileStatus: "PENDING",
-      alumniId: result.profile.id,
-    });
-
+    // No session: PENDING members cannot log in until the admin
+    // approves (user decision 2026-12-27, applies to self-filled and
+    // friend-filled registrations alike).
     await logAudit({
       actorId: result.user.id,
       action: "ALUMNI_REGISTERED",
       targetType: "AlumniProfile",
       targetId: result.profile.id,
-      details: { alumniCode: result.profile.alumniCode },
+      details: { alumniCode: result.profile.alumniCode, forFriend },
     });
 
     return NextResponse.json({

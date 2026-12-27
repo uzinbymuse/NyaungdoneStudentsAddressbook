@@ -80,6 +80,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Login opens only after admin approval (user decision
+    // 2026-12-27): PENDING / NEEDS_CORRECTION / HIDDEN / REJECTED
+    // members cannot log in. Admin is exempt.
+    if (user.role !== "ADMIN" && user.profile?.profileStatus !== "VERIFIED") {
+      await logAudit({
+        actorId: user.id,
+        action: "LOGIN_BLOCKED_NOT_VERIFIED",
+        targetType: "User",
+        targetId: user.id,
+        details: { profileStatus: user.profile?.profileStatus ?? "PENDING" },
+      });
+      return NextResponse.json(
+        {
+          error:
+            user.profile?.profileStatus === "PENDING"
+              ? "Admin အတည်ပြုချက် စောင့်ဆိုင်းနေပါသည်။ အတည်ပြုပြီးမှ Login ဝင်နိုင်ပါမည်။"
+              : "Login ဝင်ခွင့် မရှိသေးပါ။ Admin ထံ ဆက်သွယ်ပါ။",
+        },
+        { status: 403 }
+      );
+    }
+
     await prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
