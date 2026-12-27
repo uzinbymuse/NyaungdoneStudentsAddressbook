@@ -748,7 +748,7 @@ export default function RegisterPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-stone-600">
-          အကူအညီလိုပါက Admin ကို Telegram မှာ ဆက်သွယ်နိုင်ပါသည် —{" "}
+          အကြံပြုလိုပါက Admin ကို Telegram မှာ ဆက်သွယ်နိုင်ပါသည် —{" "}
           <a
             href="https://t.me/upanna"
             target="_blank"
