@@ -20,7 +20,14 @@ export async function POST(req: NextRequest) {
     // 30 per 10 minutes per IP: one person may fill forms for many
     // friends in a row (2026-12-28 — the old 5 blocked that). Spam
     // still lands as PENDING and needs admin approval to log in.
-    const rl = checkRateLimit(`register:${ip}`, 30, 10 * 60 * 1000);
+    // Admin order 2026-12-28: IP limit OFF for 3 days (many friends
+    // registering from shared IPs could not get in). The limit comes
+    // back automatically after 2026-12-31 03:06 UTC (09:36 Rangoon).
+    const limitOffUntil = Date.UTC(2026, 11, 31, 3, 6);
+    const rl =
+      Date.now() < limitOffUntil
+        ? { allowed: true }
+        : checkRateLimit(`register:${ip}`, 30, 10 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: "စာရင်းသွင်းမှု များနေပါသည်။ ခေတ္တစောင့်ပြီးမှ ပြန်ကြိုးစားပါ။" },
