@@ -135,6 +135,13 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
+    if (phoneAlreadyRegistered) {
+      setError(
+        "ဤဖုန်းနံပါတ်ဖြင့် ဖြည့်သွင်းပြီးသား ဖြစ်ပါသည်။ ထပ်ဖြည့်စရာ မလိုပါ။"
+      );
+      return;
+    }
+
     // Phone boxes hold numbers only: reject text before anything is sent
     // (the server enforces the same rule).
     if (!isValidPhoneNumber(form.phonePrimary)) {
@@ -472,7 +479,7 @@ export default function RegisterPage() {
               />
               {phoneAlreadyRegistered && (
                 <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-                  ဤဖုန်းနံပါတ်ဖြင့် ဖောင်ဖြည့်ထားပြီးလျှင် ထပ်ဖြည့်စရာမလို —{" "}
+                  ဤဖုန်းနံပါတ်ဖြင့် ဖြည့်သွင်းပြီးသား ဖြစ်ပါသည်။ ထပ်ဖြည့်စရာ မလိုပါ။ —{" "}
                   <a href="/login" className="underline">
                     Login ဝင်ရန်
                   </a>

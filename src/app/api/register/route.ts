@@ -150,13 +150,28 @@ export async function POST(req: NextRequest) {
     const phoneNorm = normalizePhoneForHash(phonePrimary);
     const phoneLookupHash = hmacLookup(phoneNorm);
 
-    // Check if login phone already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { loginPhoneHash: phoneLookupHash },
-    });
-    if (existingUser) {
+    // Block duplicate phone: a login account OR any existing profile
+    // (e.g. CSV-imported, no login yet) with this number means the
+    // form was already filled — tell them so (admin order 2026-12-28).
+    const [existingUser, existingProfile] = await Promise.all([
+      prisma.user.findUnique({
+        where: { loginPhoneHash: phoneLookupHash },
+        select: { id: true },
+      }),
+      prisma.alumniProfile.findFirst({
+        where: {
+          phoneLookupHash,
+          profileStatus: { notIn: ["MERGED", "REJECTED"] },
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (existingUser || existingProfile) {
       return NextResponse.json(
-        { error: "ဤဖုန်းနံပါတ်ဖြင့် စာရင်းသွင်းပြီးသား ဖြစ်နေပါသည်။ Login ဝင်၍ စစ်ဆေးပါ။" },
+        {
+          error:
+            "ဤဖုန်းနံပါတ်ဖြင့် ဖြည့်သွင်းပြီးသား ဖြစ်ပါသည်။ ထပ်ဖြည့်စရာ မလိုပါ။",
+        },
         { status: 409 }
       );
     }
@@ -286,7 +301,7 @@ export async function POST(req: NextRequest) {
           const target = errObj.meta?.target || [];
           if (target.includes("loginPhoneHash") || target.includes("loginEmail")) {
             return NextResponse.json(
-              { error: "ဤဖုန်းနံပါတ် (သို့) အီးမေးလ်ဖြင့် စာရင်းသွင်းပြီးသား ဖြစ်နေပါသည်။ Login ဝင်၍ စစ်ဆေးပါ။" },
+              { error: "ဤဖုန်းနံပါတ်ဖြင့် ဖြည့်သွင်းပြီးသား ဖြစ်ပါသည်။ ထပ်ဖြည့်စရာ မလိုပါ။" },
               { status: 409 }
             );
           }
