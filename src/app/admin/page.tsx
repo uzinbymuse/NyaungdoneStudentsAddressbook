@@ -24,6 +24,7 @@ import { toPhoneDigits, toWesternDigits } from "@/lib/myanmar-utils";
 import ExcelImport from "@/components/ExcelImport";
 import AdminAddMember from "@/components/AdminAddMember";
 import AdminBackup from "@/components/AdminBackup";
+import DuplicateReview from "@/components/DuplicateReview";
 
 interface AdminAlumni {
   id: string;
@@ -144,7 +145,7 @@ interface PrintEntry {
 }
 
 export default function AdminDashboardPage() {
-  const [tab, setTab] = useState<"PENDING" | "ALL" | "DUPLICATES" | "CORRECTIONS" | "CHANGES" | "PRINT" | "IMPORT" | "ADD_MEMBER" | "BACKUP" | "LOGS" | "DORMITORIES" | "SETTINGS">("PENDING");
+  const [tab, setTab] = useState<"PENDING" | "ALL" | "DUPLICATES" | "REVIEW" | "CORRECTIONS" | "CHANGES" | "PRINT" | "IMPORT" | "ADD_MEMBER" | "BACKUP" | "LOGS" | "DORMITORIES" | "SETTINGS">("PENDING");
   const [stats, setStats] = useState({
     total: 0,
     verified: 0,
@@ -683,6 +684,7 @@ export default function AdminDashboardPage() {
           { id: "PENDING", label: `Pending (${stats.pending})` },
           { id: "ALL", label: `All (${stats.total})` },
           { id: "DUPLICATES", label: `Duplicates (${stats.duplicateCount})` },
+          { id: "REVIEW", label: "စစ်ဆေးရန်" },
           { id: "CORRECTIONS", label: `Corrections (${corrections.length})` },
           { id: "CHANGES", label: `ပြောင်းထားသူများ (${selfEdits.length})` },
           { id: "PRINT", label: "Print Book Export" },
@@ -1078,6 +1080,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Tab Content: BACKUP / RESTORE */}
+      {tab === "REVIEW" && <DuplicateReview />}
       {tab === "BACKUP" && <AdminBackup />}
 
       {/* Tab Content: DORMITORIES */}

@@ -258,3 +258,15 @@ model AuditLog {
 
   @@index([createdAt])
 }
+
+// Admin "စစ်ဆေးရန်" tab: pairs the admin reviewed and marked as two
+// different people, so they are not shown again. No FKs on purpose —
+// deleting a profile leaves a harmless stale row.
+model DuplicateReview {
+  id         String   @id @default(uuid())
+  profileAId String
+  profileBId String
+  createdAt  DateTime @default(now())
+
+  @@unique([profileAId, profileBId])
+}
