@@ -233,7 +233,7 @@ export default function DuplicateReview() {
               disabled={busy}
               className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              <Check className="h-4 w-4" /> မတူဘူး၊ လူနှစ်ယောက်
+              <Check className="h-4 w-4" /> ဒီအတိုင်းထားမည် (လူနှစ်ယောက်)
             </button>
             <button
               onClick={() =>
