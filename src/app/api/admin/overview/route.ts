@@ -110,10 +110,11 @@ export async function GET(req: NextRequest) {
   const duplicateIds = new Set<string>();
   for (const p of lite) {
     if (p.profileStatus === "VERIFIED") continue;
-    if (
-      (p.normalizedName && dupName.has(p.normalizedName)) ||
-      (p.phoneLookupHash && dupPhone.has(p.phoneLookupHash))
-    ) {
+    // Name only: a shared phone has its own badge below
+    // ("ဖုန်းနံပါတ် တူနေသည် (ND-XXXX)"), and registration now blocks
+    // duplicate phones outright (2026-12-28), so this warning means
+    // "same name exists" — common and usually a different person.
+    if (p.normalizedName && dupName.has(p.normalizedName)) {
       duplicateIds.add(p.id);
     }
   }

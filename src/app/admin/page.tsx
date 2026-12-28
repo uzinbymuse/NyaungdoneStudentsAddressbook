@@ -752,7 +752,7 @@ export default function AdminDashboardPage() {
                       </span>
                       {item.isPotentialDuplicate && (
                         <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
-                          <AlertTriangle className="h-3 w-3" /> အမည်/ဖုန်းတူ ရှိနိုင်သည်
+                          <AlertTriangle className="h-3 w-3" /> အမည်တူ ရှိနိုင်သည်
                         </span>
                       )}
                       {item.phoneDuplicateWith.length > 0 && (
