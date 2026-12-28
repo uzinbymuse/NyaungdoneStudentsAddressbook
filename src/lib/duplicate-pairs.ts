@@ -115,8 +115,11 @@ export function buildDuplicatePairs(
         currentMonastery: norm(b.currentMonastery),
         township: norm(b.township || b.city),
       };
+      // Placeholder values ("မသတ်မှတ်" = not specified) are not a
+      // real match — both sides missing a value proves nothing.
+      const placeholders = new Set(["မသတ်မှတ်", "-", "မရှိ", "အခြား"]);
       for (const [field, label, av, pts] of checks) {
-        if (av && av === bVals[field]) {
+        if (av && !placeholders.has(av) && av === bVals[field]) {
           reasons.push(label);
           sameFields.push(field);
           score += pts;
