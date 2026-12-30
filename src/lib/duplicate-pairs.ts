@@ -81,7 +81,7 @@ export function buildDuplicatePairs(
       if (reviewedDifferent.has(pairKey(a.id, b.id))) continue;
 
       const nameKey = (n: string) =>
-        buildSearchNameKey(n.replace(/\([^)]*\)/g, " "));
+        buildSearchNameKey(n.replace(/[\(（\[][^\)）\]]*[\)）\]]/g, " "));
       const nameSame =
         nameKey(a.fullName) !== "" &&
         nameKey(a.fullName) === nameKey(b.fullName);
