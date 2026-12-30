@@ -80,9 +80,11 @@ export function buildDuplicatePairs(
       const b = profiles[j];
       if (reviewedDifferent.has(pairKey(a.id, b.id))) continue;
 
+      const nameKey = (n: string) =>
+        buildSearchNameKey(n.replace(/\([^)]*\)/g, " "));
       const nameSame =
-        buildSearchNameKey(a.fullName) !== "" &&
-        buildSearchNameKey(a.fullName) === buildSearchNameKey(b.fullName);
+        nameKey(a.fullName) !== "" &&
+        nameKey(a.fullName) === nameKey(b.fullName);
       const pa = phoneDigits(a.phone);
       const pb = phoneDigits(b.phone);
       const phoneDist =
@@ -131,12 +133,24 @@ export function buildDuplicatePairs(
       // dormitory + current monastery + township all matching is
       // the same person filled twice — the later entry is rejected
       // (record kept as REJECTED, not deleted).
-      const autoReject =
+      const strongMatch =
         nameSame &&
         phoneNear &&
         sameFields.includes("dormitory") &&
         sameFields.includes("currentMonastery") &&
         sameFields.includes("township");
+      // The later entry is rejected — except one the admin already
+      // VERIFIED, unless that later entry was friend-filled
+      // (admin order 2026-12-30: friend-filled duplicates are
+      // rejected even when verified, deleting them by hand is too
+      // much work).
+      const later = a.createdAt <= b.createdAt ? b : a;
+      const laterFriendFilled = (later.adminNote || "").includes(
+        "မိတ်ဆွေအတွက် ဖြည့်ပေးထားသည်"
+      );
+      const autoReject =
+        strongMatch &&
+        (later.profileStatus !== "VERIFIED" || laterFriendFilled);
       pairs.push({
         a,
         b,

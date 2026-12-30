@@ -68,8 +68,8 @@ export async function autoRejectSweep(
         ? [pair.a, pair.b]
         : [pair.b, pair.a];
     if (done.has(later.id) || done.has(earlier.id)) continue;
-    // Never auto-reject an entry the admin already verified.
-    if (later.profileStatus === "VERIFIED") continue;
+    // Verified-later exemption (and its friend-filled exception)
+    // is decided in buildDuplicatePairs' autoReject flag.
     await prisma.alumniProfile.update({
       where: { id: later.id },
       data: { profileStatus: "REJECTED" },
