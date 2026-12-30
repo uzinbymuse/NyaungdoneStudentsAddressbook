@@ -91,8 +91,6 @@ export function buildDuplicatePairs(
         pa.length >= 9 && pb.length >= 9 ? editDistance(pa, pb, 2) : 99;
       const phoneNear = phoneDist >= 1 && phoneDist <= 2;
 
-      if (!nameSame && !phoneNear) continue;
-
       const reasons: string[] = [];
       const sameFields: string[] = [];
       let score = 0;
@@ -129,6 +127,20 @@ export function buildDuplicatePairs(
           score += pts;
         }
       }
+      // Candidate filter (2026-12-30, 587 pairs was far too many):
+      // name alone or near-phone alone matches half the directory
+      // (common names, phones sharing prefixes). A pair must agree
+      // on more: name + 2 other fields, or near-phone + name, or
+      // near-phone + 2 other fields.
+      const otherMatches = sameFields.filter(
+        (f) => f !== "fullName"
+      ).length;
+      const candidate =
+        (nameSame && otherMatches >= 2) ||
+        (phoneNear && nameSame) ||
+        (phoneNear && otherMatches >= 2);
+      if (!candidate) continue;
+
       // Admin rule 2026-12-30: name + phone 1-2 digits off +
       // dormitory + current monastery + township all matching is
       // the same person filled twice — the later entry is rejected
