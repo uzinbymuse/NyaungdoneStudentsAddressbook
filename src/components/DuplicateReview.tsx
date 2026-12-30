@@ -157,6 +157,17 @@ export default function DuplicateReview() {
         body: JSON.stringify({ action: "DELETE_ALUMNI", alumniId: target.id }),
       });
       const data = await res.json();
+      if (res.status === 404) {
+        // Already gone (deleted via another pair/tab) — drop the
+        // stale pairs instead of showing an error.
+        setNotice(
+          `[${target.alumniCode}] ${target.fullName} က ဖျက်ပြီးသား ဖြစ်နေပါသည်။`
+        );
+        setPairs((prev) =>
+          prev.filter((pr) => pr.a.id !== target.id && pr.b.id !== target.id)
+        );
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "ဖျက်လို့မရပါ");
       setNotice(`[${target.alumniCode}] ${target.fullName} ကို ဖျက်ပြီးပါပြီ။`);
       setPairs((prev) =>
