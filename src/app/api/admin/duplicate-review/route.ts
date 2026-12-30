@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { decryptField } from "@/lib/crypto";
 import { logAudit } from "@/lib/audit";
-import {
-  buildDuplicatePairs,
-  pairKey,
-  type PairProfile,
-} from "@/lib/duplicate-pairs";
+import { buildDuplicatePairs, pairKey } from "@/lib/duplicate-pairs";
+import { autoRejectSweep, loadPairProfiles } from "@/lib/auto-reject";
 
 // Admin "စစ်ဆေးရန်" tab: candidate pairs of the same person filled
 // twice, for eyeball review. "မတူဘူး" decisions are stored in
@@ -19,42 +15,10 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
-  const rows = await prisma.alumniProfile.findMany({
-    where: { profileStatus: { notIn: ["MERGED", "REJECTED"] } },
-    select: {
-      id: true,
-      alumniCode: true,
-      fullName: true,
-      birthplace: true,
-      dormitory: true,
-      batchYearDisplay: true,
-      currentMonastery: true,
-      township: true,
-      city: true,
-      region: true,
-      phonePrimaryEnc: true,
-      profileStatus: true,
-      adminNote: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: "asc" },
-  });
-  const profiles: PairProfile[] = rows.map((r) => ({
-    id: r.id,
-    alumniCode: r.alumniCode,
-    fullName: r.fullName,
-    birthplace: r.birthplace,
-    dormitory: r.dormitory,
-    batchYearDisplay: r.batchYearDisplay,
-    currentMonastery: r.currentMonastery,
-    township: r.township,
-    city: r.city,
-    region: r.region,
-    phone: decryptField(r.phonePrimaryEnc),
-    profileStatus: r.profileStatus,
-    adminNote: r.adminNote,
-    createdAt: r.createdAt.toISOString(),
-  }));
+  // Apply the auto-reject rule first so strong same-person pairs
+  // never reach manual review.
+  const autoRejected = await autoRejectSweep(session.userId);
+  const profiles = await loadPairProfiles();
 
   // Table may not exist until the admin runs `prisma db push`.
   let reviewedDifferent = new Set<string>();
@@ -71,7 +35,7 @@ export async function GET() {
   }
 
   const pairs = buildDuplicatePairs(profiles, reviewedDifferent);
-  return NextResponse.json({ pairs, reviewTableReady });
+  return NextResponse.json({ pairs, reviewTableReady, autoRejected });
 }
 
 export async function POST(req: NextRequest) {

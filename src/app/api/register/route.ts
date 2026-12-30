@@ -13,6 +13,7 @@ import { COUNTRIES, findCountryByTypedName } from "@/lib/mimu-locations";
 import { generateNextAlumniCode } from "@/lib/alumni-code";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
+import { autoRejectSweep } from "@/lib/auto-reject";
 
 export async function POST(req: NextRequest) {
   try {
@@ -320,6 +321,16 @@ export async function POST(req: NextRequest) {
     // No session: PENDING members cannot log in until the admin
     // approves (user decision 2026-12-27, applies to self-filled and
     // friend-filled registrations alike).
+    // Same-person-twice rule (admin, 2026-12-30): if this entry
+    // matches an earlier one on name + near phone + dormitory +
+    // monastery + township, it goes straight to REJECTED.
+    try {
+      await autoRejectSweep(result.user.id);
+    } catch {
+      // Registration itself already succeeded; the review tab sweep
+      // will catch it later.
+    }
+
     await logAudit({
       actorId: result.user.id,
       action: "ALUMNI_REGISTERED",

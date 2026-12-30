@@ -32,6 +32,8 @@ export interface DuplicatePair {
   score: number;
   reasons: string[];
   sameFields: string[];
+  phoneDistance: number;
+  autoReject: boolean;
 }
 
 function norm(s: string | null | undefined): string {
@@ -125,7 +127,25 @@ export function buildDuplicatePairs(
           score += pts;
         }
       }
-      pairs.push({ a, b, score, reasons, sameFields });
+      // Admin rule 2026-12-30: name + phone 1-2 digits off +
+      // dormitory + current monastery + township all matching is
+      // the same person filled twice — the later entry is rejected
+      // (record kept as REJECTED, not deleted).
+      const autoReject =
+        nameSame &&
+        phoneNear &&
+        sameFields.includes("dormitory") &&
+        sameFields.includes("currentMonastery") &&
+        sameFields.includes("township");
+      pairs.push({
+        a,
+        b,
+        score,
+        reasons,
+        sameFields,
+        phoneDistance: phoneDist,
+        autoReject,
+      });
     }
   }
   pairs.sort((x, y) => y.score - x.score);

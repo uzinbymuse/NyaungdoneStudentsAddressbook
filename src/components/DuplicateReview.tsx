@@ -103,6 +103,17 @@ export default function DuplicateReview() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "ဖွင့်လို့မရပါ");
       setPairs(data.pairs || []);
+      if (data.autoRejected?.length) {
+        setNotice(
+          "အလိုအလျောက် ပယ်ထားသည်: " +
+            data.autoRejected
+              .map(
+                (r: { alumniCode: string; fullName: string; keptCode: string }) =>
+                  `[${r.alumniCode}] ${r.fullName} (${r.keptCode} နဲ့ တစ်ဦးတည်း)`
+              )
+              .join("၊ ")
+        );
+      }
       setTableReady(data.reviewTableReady !== false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "ဖွင့်လို့မရပါ");
