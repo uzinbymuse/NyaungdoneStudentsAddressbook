@@ -34,6 +34,7 @@ export interface DuplicatePair {
   sameFields: string[];
   phoneDistance: number;
   autoReject: boolean;
+  tier: "high" | "medium" | "low";
 }
 
 function norm(s: string | null | undefined): string {
@@ -163,6 +164,11 @@ export function buildDuplicatePairs(
       const autoReject =
         strongMatch &&
         (later.profileStatus !== "VERIFIED" || laterFriendFilled);
+      const tier: DuplicatePair["tier"] = strongMatch
+        ? "high"
+        : otherMatches >= 3
+          ? "medium"
+          : "low";
       pairs.push({
         a,
         b,
@@ -171,6 +177,7 @@ export function buildDuplicatePairs(
         sameFields,
         phoneDistance: phoneDist,
         autoReject,
+        tier,
       });
     }
   }

@@ -95,6 +95,9 @@ export default function DuplicateReview() {
   const [busy, setBusy] = useState(false);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [tableReady, setTableReady] = useState(true);
+  const [tierFilter, setTierFilter] = useState<
+    "all" | "high" | "medium" | "low"
+  >("medium");
 
   async function load() {
     setLoading(true);
@@ -126,8 +129,16 @@ export default function DuplicateReview() {
     load();
   }, []);
 
+  const tierCounts = {
+    all: pairs.length,
+    high: pairs.filter((pr) => pr.tier === "high").length,
+    medium: pairs.filter((pr) => pr.tier === "medium").length,
+    low: pairs.filter((pr) => pr.tier === "low").length,
+  };
   const visible = pairs.filter(
-    (pr) => !skipped.has(`${pr.a.id}|${pr.b.id}`)
+    (pr) =>
+      !skipped.has(`${pr.a.id}|${pr.b.id}`) &&
+      (tierFilter === "all" || pr.tier === tierFilter)
   );
 
   async function deleteOne(pair: DuplicatePair, target: PairProfile) {
@@ -195,6 +206,28 @@ export default function DuplicateReview() {
         <strong>{visible.length} တွဲ</strong>။ တူတဲ့အချက်တွေကို
         အဝါရောင်နဲ့ မှတ်ပြထားတယ်။
       </p>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["medium", `🟠 တူတာများ (${tierCounts.medium})`],
+            ["high", `🔴 အရမ်းတူ (${tierCounts.high})`],
+            ["low", `🟡 အမည်တူ (${tierCounts.low})`],
+            ["all", `အားလုံး (${tierCounts.all})`],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setTierFilter(id)}
+            className={`rounded-xl px-3 py-2 text-sm font-bold ${
+              tierFilter === id
+                ? "bg-stone-900 text-white"
+                : "bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-100"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {!tableReady && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
           "မတူဘူး" မှတ်ထားဖို့ PC မှာ npx prisma db push အရင် run ပေးပါ။
